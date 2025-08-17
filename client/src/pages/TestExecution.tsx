@@ -420,26 +420,50 @@ export default function TestExecution() {
                       <div className="flex space-x-3 pt-4 border-t">
                         <Button
                           variant="outline"
-                          onClick={() => executeMutation.mutate()}
-                          data-testid="button-retry-test"
+                          onClick={() => {
+                            // TODO: Implement history view
+                            toast({
+                              title: "Feature Coming Soon",
+                              description: "Test history will be available in the next update",
+                            });
+                          }}
+                          data-testid="button-view-results"
                         >
-                          <i className="fas fa-redo mr-2"></i>
-                          Retry Test
+                          <i className="fas fa-chart-line mr-2"></i>
+                          View Results
                         </Button>
+                        
                         <Button
                           variant="outline"
                           onClick={() => {
-                            // TODO: Implement AI analysis
+                            // TODO: Implement history view
                             toast({
-                              title: "AI Analysis",
-                              description: "AI analysis feature coming soon!",
+                              title: "Feature Coming Soon",
+                              description: "Test history will be available in the next update",
                             });
                           }}
-                          data-testid="button-ai-analysis"
+                          data-testid="button-history"
                         >
-                          <i className="fas fa-robot mr-2"></i>
-                          AI Analysis
+                          <i className="fas fa-history mr-2"></i>
+                          History
                         </Button>
+                        
+                        {currentTest.status === 'failed' && (
+                          <Button
+                            variant="destructive"
+                            onClick={() => {
+                              // TODO: Implement failure sharing
+                              toast({
+                                title: "Feature Coming Soon", 
+                                description: "Failure sharing will be available in the next update",
+                              });
+                            }}
+                            data-testid="button-share-failure"
+                          >
+                            <i className="fas fa-share-alt mr-2"></i>
+                            Share Failure
+                          </Button>
+                        )}
                       </div>
                     ) : null}
                   </div>

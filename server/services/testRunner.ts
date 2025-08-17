@@ -1,5 +1,6 @@
 import { exec } from 'child_process';
 import { promises as fs } from 'fs';
+import * as fsSync from 'fs';
 import path from 'path';
 import { promisify } from 'util';
 import type { ProjectWithAssignments } from '@shared/schema';
@@ -90,8 +91,8 @@ class TestRunner {
       }
 
       console.log('Executing Newman command:', command);
-      console.log('Collection path exists:', require('fs').existsSync(collectionPath));
-      console.log('Environment path exists:', environmentPath ? require('fs').existsSync(environmentPath) : 'No environment file');
+      console.log('Collection path exists:', fsSync.existsSync(collectionPath));
+      console.log('Environment path exists:', environmentPath ? fsSync.existsSync(environmentPath) : 'No environment file');
 
       const { stdout, stderr } = await execAsync(command, {
         timeout: 300000, // 5 minutes timeout

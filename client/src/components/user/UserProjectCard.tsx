@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,6 +15,7 @@ interface UserProjectCardProps {
 export default function UserProjectCard({ project }: UserProjectCardProps) {
   const [showResults, setShowResults] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
+  const [, navigate] = useLocation();
   const { toast } = useToast();
 
   const executeTestMutation = useMutation({
@@ -189,57 +191,31 @@ export default function UserProjectCard({ project }: UserProjectCardProps) {
           )}
 
           {/* Actions */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => window.location.href = `/test/${project.id}`}
-                data-testid={`button-view-results-${project.id}`}
-              >
-                <i className="fas fa-chart-line mr-2"></i>
-                View Results
-              </Button>
-              
-              <Button
-                variant="ghost"
-                size="sm"
-                data-testid={`button-view-history-${project.id}`}
-              >
-                <i className="fas fa-history mr-2"></i>
-                History
-              </Button>
-
-              {project.lastExecution?.status === 'failed' && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-error hover:text-red-700"
-                  data-testid={`button-share-failure-${project.id}`}
-                >
-                  <i className="fas fa-share mr-2"></i>
-                  Share Failure
-                </Button>
-              )}
-            </div>
-
-            <div className="flex items-center space-x-2">
-              {isRunning ? (
-                <div className="flex items-center space-x-2 text-sm text-blue-600">
-                  <div className="animate-spin w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full"></div>
-                  <span>Running tests...</span>
-                </div>
-              ) : (
-                <Button
-                  onClick={() => window.location.href = `/test/${project.id}`}
-                  className="bg-primary text-white hover:bg-blue-600"
-                  data-testid={`button-run-test-${project.id}`}
-                >
-                  <i className={`${project.lastExecution?.status === 'failed' ? 'fas fa-redo' : 'fas fa-play'} mr-2`}></i>
-                  {project.lastExecution?.status === 'failed' ? 'Retry Test' : 'Run Test'}
-                </Button>
-              )}
-            </div>
+          <div className="flex justify-between items-center">
+            <Button
+              onClick={() => navigate(`/test/${project.id}`)}
+              size="sm"
+              data-testid={`button-enter-${project.id}`}
+            >
+              <i className="fas fa-arrow-right mr-2"></i>
+              Enter
+            </Button>
+            
+            <Button
+              onClick={() => {
+                toast({
+                  title: "Retry Test",
+                  description: "Starting new test execution...",
+                });
+                navigate(`/test/${project.id}`);
+              }}
+              variant="outline"
+              size="sm"
+              data-testid={`button-retry-${project.id}`}
+            >
+              <i className="fas fa-refresh mr-2"></i>
+              Retry Test
+            </Button>
           </div>
         </CardContent>
       </Card>
