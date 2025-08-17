@@ -1,0 +1,184 @@
+I understand your requirement! You're looking to create a user-friendly system where both the admin and end-users (business users) can run and view the results of automated testing scripts (using Postman, Playwright, and Selenium) directly from an app or back-office (BO) portal. Here's a detailed **user flow** and **functional breakdown**:
+
+---
+
+### **Feature Breakdown: Admin & End-User Flow**
+
+#### **Admin Responsibilities**
+
+1. **Admin Login**:
+
+   * Admin logs into the BO portal.
+   * Admin uploads a **JSON file** and **environment variables (env)** required for automated testing.
+   * Admin assigns testing projects (e.g., E-money flow) to end-users.
+   * Admin configures the **Run** button for the test in the BO portal.
+
+2. **User Onboarding**:
+
+   * Admin either:
+
+     * **Self-Onboards** users in BO.
+     * **Assigns permissions** to allow users to self-onboard.
+   * Admin manages users and assigns them testing permissions based on roles.
+
+3. **Project Assignment**:
+
+   * Admin assigns specific projects to users (e.g., MFS E-Money flow) for testing.
+   * Admin provides **test run access** (ability to hit the "Run" button).
+
+---
+
+#### **End-User Flow (Business Users)**
+
+1. **User Onboarding**:
+
+   * After **admin approval** or **self-onboarding**, the end-user can access the portal.
+   * They can view assigned projects in the **Dashboard**.
+
+2. **Run the Test**:
+
+   * The end-user clicks the **"Run" button** associated with a project (e.g., E-money testing).
+   * The tool **automatically runs the tests** using Postman (Newman), Playwright, and Selenium, depending on the configuration.
+
+3. **Instant Results Display**:
+
+   * After the test execution, **results are displayed dynamically** within the app.
+   * Results are shown in **Newman-like report format**:
+
+     * Test name, status (pass/fail), and any error messages.
+     * **Detailed breakdown**: Request, Response, and Failure Reason.
+   * The end-user can **view the report** with **timestamps, status**, and **failure reason**.
+
+4. **Sharing Results**:
+
+   * If there’s a failure, the end-user can:
+
+     * **Share results via WhatsApp, Teams, or email** in a user-friendly format (JSON or HTML report).
+     * The format should be **well-structured**, highlighting the **failed test, reason, and solution suggestions**.
+     * Share links directly to report logs (if applicable).
+
+---
+
+### **Core System Components**
+
+* **BO (Back Office)**:
+
+  * Admin manages user permissions, uploads testing configurations (JSON files, environment variables), assigns projects.
+  * Admin monitors results and failure logs.
+
+* **App Interface for End-Users**:
+
+  * Dynamic and user-friendly interface where users:
+
+    * See assigned projects.
+    * Hit the **"Run" button** to execute the tests.
+    * Instantly view the test status.
+    * Share results with teams or on external apps like WhatsApp/Teams.
+
+---
+
+### **Functional Requirements for App + BO System**
+
+1. **User Management**:
+
+   * Admin can add, remove, and assign projects to users.
+   * Users can log in and view their assigned projects in their dashboard.
+
+2. **Test Execution (Postman, Playwright, Selenium)**:
+
+   * Admin uploads test configurations (**JSON & ENV**).
+   * The system uses **Newman** to execute Postman collections, while **Playwright/Selenium** handle browser automation.
+   * Execute tests dynamically via API calls from the app.
+
+3. **Results Report**:
+
+   * Test results will be displayed in a **structured format** (like Newman’s HTML report).
+   * Each result will include test name, status (pass/fail), and error messages (if applicable).
+   * **Failure reasons** should be clear with possible troubleshooting steps.
+
+4. **Sharing Results**:
+
+   * End-users can click **"Share"** to send results via WhatsApp, Teams, or email.
+   * Ensure the report is clean, formatted for business users (without tech jargon), and includes actionable details.
+
+---
+
+### **Admin's Task Workflow**
+
+1. Log into the BO portal.
+2. Upload **test configuration files (JSON & ENV)**.
+3. Assign users to a **specific testing project**.
+4. Assign roles (admin/user) for permissions.
+5. **View test results** from users’ executions.
+
+---
+
+### **End-User's Task Workflow**
+
+1. **Log into the App**.
+2. **View assigned project** (e.g., E-money testing).
+3. **Click "Run"** to execute the test.
+4. **View results** with status (pass/fail), request/response data.
+5. **Share the report** via WhatsApp/Teams/email if a failure occurs.
+
+---
+
+### **Dynamic & Interactive Elements**
+
+* The system should dynamically show relevant results based on which tool (Postman, Playwright, or Selenium) is used.
+* **Real-time report generation** and sharing functionality should ensure that non-technical users can act quickly and efficiently.
+
+---
+
+### **Sample JSON/ENV for Upload**
+
+**JSON Example**
+
+```json
+{
+  "testName": "E-money Flow",
+  "apiUrl": "https://api.mfs.com/test",
+  "headers": {
+    "Authorization": "Bearer {{access_token}}"
+  },
+  "request": {
+    "method": "POST",
+    "body": {
+      "amount": 100,
+      "recipient": "user123"
+    }
+  }
+}
+```
+
+**ENV Example**
+
+```json
+{
+  "MFS_ENV": "production",
+  "API_KEY": "abcd1234xyz"
+}
+```
+
+---
+
+### **Next Steps**
+
+1. **System Design**:
+
+   * Design the **API** that will trigger these tests and return results.
+   * Define **database models** for storing test history, configurations, and user permissions.
+
+2. **UI/UX**:
+
+   * Create **mockups for the BO** to handle uploads, user management, and result viewing.
+   * Design **end-user dashboard** to view assigned projects and results.
+
+3. **Automation Script**:
+
+   * Create and integrate the **Postman, Playwright, and Selenium scripts**.
+   * Use **Newman** for Postman test runs, with **Playwright/Selenium** for browser testing.
+
+---
+
+Let me know if you need a **timeline, priority list**, or any changes to this!
