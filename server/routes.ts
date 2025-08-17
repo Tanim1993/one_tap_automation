@@ -377,6 +377,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Execute test asynchronously
       testRunner.executeTest(execution.id, project)
         .then(async (results) => {
+          console.log('Test execution completed successfully:', results);
           await storage.updateTestExecution(execution.id, {
             status: 'completed',
             results,
@@ -385,6 +386,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         })
         .catch(async (error) => {
           console.error('Test execution failed:', error);
+          console.error('Error details:', error.stack);
           await storage.updateTestExecution(execution.id, {
             status: 'failed',
             errorMessage: error.message,

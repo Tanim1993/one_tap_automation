@@ -54,9 +54,10 @@ export default function TestExecution() {
       });
     },
     onError: (error) => {
+      console.error('Test execution error:', error);
       toast({
         title: "Execution Failed",
-        description: "Failed to start test execution. Please try again.",
+        description: error.message || "Failed to start test execution. Please try again.",
         variant: "destructive",
       });
     },
