@@ -232,8 +232,7 @@ export default function UserProjectCard({ project }: UserProjectCardProps) {
                 </div>
               ) : (
                 <Button
-                  onClick={() => executeTestMutation.mutate()}
-                  disabled={executeTestMutation.isPending}
+                  onClick={() => window.location.href = `/test/${project.id}`}
                   className="bg-primary text-white hover:bg-blue-600"
                   data-testid={`button-run-test-${project.id}`}
                 >
