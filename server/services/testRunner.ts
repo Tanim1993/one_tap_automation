@@ -84,13 +84,17 @@ class TestRunner {
 
     try {
       // Build Newman command
-      let command = `npx newman run "${collectionPath}" --reporters json`;
+      let command = `newman run "${collectionPath}" --reporters json`;
       if (environmentPath) {
         command += ` --environment "${environmentPath}"`;
       }
 
+      console.log('Executing Newman command:', command);
+
       const { stdout, stderr } = await execAsync(command, {
         timeout: 300000, // 5 minutes timeout
+        cwd: process.cwd(),
+        env: { ...process.env, PATH: `${process.env.PATH}:/home/runner/workspace/node_modules/.bin` }
       });
 
       let results;
