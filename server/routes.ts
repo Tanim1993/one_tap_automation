@@ -216,13 +216,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       const projectData = {
-        ...req.body,
+        name: req.body.name,
+        description: req.body.description,
+        testingTool: req.body.testingTool,
+        status: req.body.status,
         configuration,
         environmentVariables,
         createdBy: req.user.claims.sub,
       };
 
+      console.log('Project data before validation:', projectData);
       const validatedData = insertProjectSchema.parse(projectData);
+      console.log('Validated project data:', validatedData);
       const project = await storage.createProject(validatedData);
 
       // Assign users to project if provided
