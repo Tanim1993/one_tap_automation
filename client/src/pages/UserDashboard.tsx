@@ -105,7 +105,7 @@ export default function UserDashboard() {
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
             <div className="text-center">
               <div className="text-2xl font-bold text-gray-900" data-testid="text-assigned-projects">
-                {statsLoading ? '...' : userStats?.assignedProjects || 0}
+                {statsLoading ? '...' : (userStats as any)?.assignedProjects || 0}
               </div>
               <div className="text-sm text-gray-600">Assigned Projects</div>
             </div>
@@ -113,7 +113,7 @@ export default function UserDashboard() {
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
             <div className="text-center">
               <div className="text-2xl font-bold text-success" data-testid="text-tests-today">
-                {statsLoading ? '...' : userStats?.testsToday || 0}
+                {statsLoading ? '...' : (userStats as any)?.testsToday || 0}
               </div>
               <div className="text-sm text-gray-600">Tests Today</div>
             </div>
@@ -121,7 +121,7 @@ export default function UserDashboard() {
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
             <div className="text-center">
               <div className="text-2xl font-bold text-warning" data-testid="text-success-rate">
-                {statsLoading ? '...' : `${userStats?.successRate || 0}%`}
+                {statsLoading ? '...' : `${(userStats as any)?.successRate || 0}%`}
               </div>
               <div className="text-sm text-gray-600">Success Rate</div>
             </div>
@@ -129,7 +129,7 @@ export default function UserDashboard() {
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
             <div className="text-center">
               <div className="text-2xl font-bold text-error" data-testid="text-failures">
-                {statsLoading ? '...' : userStats?.failures || 0}
+                {statsLoading ? '...' : (userStats as any)?.failures || 0}
               </div>
               <div className="text-sm text-gray-600">Failed Tests</div>
             </div>

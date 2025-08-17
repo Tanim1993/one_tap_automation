@@ -152,13 +152,13 @@ export default function UserProjectCard({ project }: UserProjectCardProps) {
               </div>
             </div>
             <span 
-              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(currentStatus)}`}
+              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(currentStatus || 'pending')}`}
               data-testid={`badge-status-${project.id}`}
             >
               <div className={`w-1.5 h-1.5 ${currentStatus === 'completed' ? 'bg-success' : currentStatus === 'failed' ? 'bg-error' : currentStatus === 'running' ? 'bg-blue-500' : 'bg-gray-400'} rounded-full mr-1.5`}>
-                <i className={`${getStatusIcon(currentStatus)} text-xs`}></i>
+                <i className={`${getStatusIcon(currentStatus || 'pending')} text-xs`}></i>
               </div>
-              {getStatusText(currentStatus)}
+              {getStatusText(currentStatus || 'pending')}
             </span>
           </div>
 

@@ -59,8 +59,8 @@ export default function CreateProjectModal({ open, onClose }: CreateProjectModal
       
       // Add form fields
       Object.entries(data).forEach(([key, value]) => {
-        if (key !== 'assignedUsers' && value !== undefined) {
-          formData.append(key, value.toString());
+        if (key !== 'assignedUsers' && value !== undefined && value !== null) {
+          formData.append(key, String(value));
         }
       });
 

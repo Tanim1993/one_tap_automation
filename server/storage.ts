@@ -132,23 +132,24 @@ export class DatabaseStorage implements IStorage {
           ...row.project,
           createdBy: row.creator!,
           assignments: [],
-          lastExecution: row.lastExecution as TestExecution || undefined,
+          lastExecution: (row.lastExecution as any) || undefined,
         });
       }
 
-      if (row.assignmentId && row.assignedUser.assigned_user_id) {
+      if (row.assignmentId && (row.assignedUser as any).assigned_user_id) {
         const project = projectMap.get(projectId)!;
+        const assignedUser = row.assignedUser as any;
         project.assignments.push({
           id: row.assignmentId,
           projectId: projectId,
-          userId: row.assignedUser.assigned_user_id,
+          userId: assignedUser.assigned_user_id,
           assignedAt: new Date(),
           user: {
-            id: row.assignedUser.assigned_user_id,
-            email: row.assignedUser.assigned_user_email,
-            firstName: row.assignedUser.assigned_user_first_name,
-            lastName: row.assignedUser.assigned_user_last_name,
-            profileImageUrl: row.assignedUser.assigned_user_profile_image_url,
+            id: assignedUser.assigned_user_id,
+            email: assignedUser.assigned_user_email,
+            firstName: assignedUser.assigned_user_first_name,
+            lastName: assignedUser.assigned_user_last_name,
+            profileImageUrl: assignedUser.assigned_user_profile_image_url,
             role: 'user',
             createdAt: new Date(),
             updatedAt: new Date(),
@@ -188,7 +189,7 @@ export class DatabaseStorage implements IStorage {
     return {
       ...project.projects,
       createdBy: project.users!,
-      assignments: assignments.map(a => ({ ...a.assignment, user: a.user! })),
+      assignments: assignments.map(a => ({ ...a.assignment!, user: a.user! })),
       lastExecution,
     };
   }

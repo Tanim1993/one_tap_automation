@@ -240,11 +240,11 @@ export default function ProjectTable() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span 
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(project.status)}`}
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(project.status || 'draft')}`}
                           data-testid={`badge-status-${project.id}`}
                         >
                           <div className={`w-1.5 h-1.5 ${project.status === 'active' ? 'bg-success' : project.status === 'draft' ? 'bg-warning' : 'bg-gray-400'} rounded-full mr-1.5`}></div>
-                          {project.status?.charAt(0).toUpperCase() + project.status?.slice(1)}
+                          {(project.status || 'draft').charAt(0).toUpperCase() + (project.status || 'draft').slice(1)}
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">

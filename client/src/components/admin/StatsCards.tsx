@@ -10,7 +10,7 @@ export default function StatsCards() {
   const statsCards = [
     {
       title: 'Total Projects',
-      value: stats?.totalProjects || 0,
+      value: (stats as any)?.totalProjects || 0,
       icon: 'fas fa-project-diagram text-primary',
       bgColor: 'bg-blue-100',
       change: '+12%',
@@ -19,7 +19,7 @@ export default function StatsCards() {
     },
     {
       title: 'Active Users',
-      value: stats?.activeUsers || 0,
+      value: (stats as any)?.activeUsers || 0,
       icon: 'fas fa-users text-success',
       bgColor: 'bg-green-100',
       change: '+8%',
@@ -28,7 +28,7 @@ export default function StatsCards() {
     },
     {
       title: 'Tests Today',
-      value: stats?.testsToday || 0,
+      value: (stats as any)?.testsToday || 0,
       icon: 'fas fa-play text-warning',
       bgColor: 'bg-amber-100',
       change: '+24%',
@@ -37,7 +37,7 @@ export default function StatsCards() {
     },
     {
       title: 'Success Rate',
-      value: `${stats?.successRate || 0}%`,
+      value: `${(stats as any)?.successRate || 0}%`,
       icon: 'fas fa-check-circle text-success',
       bgColor: 'bg-green-100',
       change: '+2.1%',

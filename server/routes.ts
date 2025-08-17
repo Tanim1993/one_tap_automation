@@ -86,7 +86,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const files = req.files as { [fieldname: string]: Express.Multer.File[] };
       let configuration = null;
-      let environmentVariables = null;
+      let environmentVariables: Record<string, any> | null = null;
 
       // Parse configuration file
       if (files.configuration && files.configuration[0]) {
@@ -107,11 +107,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
             environmentVariables = JSON.parse(envContent);
           } else {
             // Parse .env format
-            environmentVariables = {};
+            environmentVariables = {} as Record<string, string>;
             envContent.split('\n').forEach(line => {
               const [key, ...valueParts] = line.split('=');
               if (key && valueParts.length > 0) {
-                environmentVariables[key.trim()] = valueParts.join('=').trim();
+                (environmentVariables as Record<string, string>)[key.trim()] = valueParts.join('=').trim();
               }
             });
           }

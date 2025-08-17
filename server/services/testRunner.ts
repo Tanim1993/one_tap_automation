@@ -96,7 +96,7 @@ class TestRunner {
       let results;
       try {
         results = JSON.parse(stdout);
-      } catch (parseError) {
+      } catch (parseError: any) {
         throw new Error(`Failed to parse Newman results: ${parseError.message}`);
       }
 
@@ -161,7 +161,7 @@ class TestRunner {
       let results;
       try {
         results = JSON.parse(stdout);
-      } catch (parseError) {
+      } catch (parseError: any) {
         // Try parsing stderr if stdout fails
         try {
           results = JSON.parse(stderr);
@@ -218,7 +218,7 @@ class TestRunner {
       let results;
       try {
         results = JSON.parse(stdout);
-      } catch (parseError) {
+      } catch (parseError: any) {
         throw new Error(`Failed to parse Selenium results: ${parseError.message}`);
       }
 

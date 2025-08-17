@@ -11,8 +11,8 @@ interface TestResultsModalProps {
 }
 
 export default function TestResultsModal({ execution, project, open, onClose }: TestResultsModalProps) {
-  const formatDuration = (ms?: number) => {
-    if (!ms) return '0s';
+  const formatDuration = (ms?: number | null) => {
+    if (!ms || ms === null) return '0s';
     const seconds = Math.floor(ms / 1000);
     const minutes = Math.floor(seconds / 60);
     if (minutes > 0) {
@@ -212,7 +212,7 @@ export default function TestResultsModal({ execution, project, open, onClose }: 
                         )}
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                          {test.request && (
+                          {(test as any).request && (
                             <div>
                               <h4 className="font-medium text-gray-900 mb-2">Request</h4>
                               <pre className="bg-white border border-gray-200 rounded p-3 text-xs overflow-x-auto max-h-48">
