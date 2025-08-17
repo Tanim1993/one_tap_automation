@@ -336,6 +336,208 @@ export default function TestExecution() {
             </Card>
           </div>
         </div>
+
+        {/* Comprehensive Test Results - Postman Style for Non-Technical Users */}
+        {execution?.results && (execution.results as any)?.run && (
+          <div className="mt-8">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center space-x-2">
+                  <i className="fas fa-chart-bar text-blue-600"></i>
+                  <span>Complete Test Report</span>
+                </CardTitle>
+                <CardDescription>
+                  Detailed results organized like Postman, but simplified for easy understanding
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Summary Dashboard */}
+                <div className="bg-gradient-to-r from-blue-50 to-green-50 border border-blue-200 rounded-lg p-6">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-xl font-bold text-gray-800">Test Summary</h3>
+                    <div className="flex items-center space-x-6">
+                      <div className="text-center">
+                        <div className="text-3xl font-bold text-green-600">
+                          {((execution.results as any).run.stats?.tests?.total || 0) - ((execution.results as any).run.stats?.tests?.failed || 0)}
+                        </div>
+                        <div className="text-sm text-gray-600 font-medium">Passed</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-3xl font-bold text-red-600">
+                          {(execution.results as any).run.stats?.tests?.failed || 0}
+                        </div>
+                        <div className="text-sm text-gray-600 font-medium">Failed</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-3xl font-bold text-blue-600">
+                          {(execution.results as any).run.stats?.tests?.total || 0}
+                        </div>
+                        <div className="text-sm text-gray-600 font-medium">Total Tests</div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div className="bg-white rounded-lg p-4 border shadow-sm">
+                      <div className="text-gray-500 text-sm">Duration</div>
+                      <div className="font-bold text-lg">
+                        {(execution.results as any).run.timings ? 
+                          Math.round(((execution.results as any).run.timings.completed - (execution.results as any).run.timings.started) / 1000) : 0}s
+                      </div>
+                    </div>
+                    <div className="bg-white rounded-lg p-4 border shadow-sm">
+                      <div className="text-gray-500 text-sm">Total Requests</div>
+                      <div className="font-bold text-lg">{(execution.results as any).run.stats?.requests?.total || 0}</div>
+                    </div>
+                    <div className="bg-white rounded-lg p-4 border shadow-sm">
+                      <div className="text-gray-500 text-sm">Avg Response Time</div>
+                      <div className="font-bold text-lg">
+                        {Math.round((execution.results as any).run.stats?.requests?.average || 0)}ms
+                      </div>
+                    </div>
+                    <div className="bg-white rounded-lg p-4 border shadow-sm">
+                      <div className="text-gray-500 text-sm">Success Rate</div>
+                      <div className="font-bold text-lg text-green-600">
+                        {(execution.results as any).run.stats?.tests?.total > 0 
+                          ? Math.round((((execution.results as any).run.stats.tests.total - ((execution.results as any).run.stats.tests.failed || 0)) / (execution.results as any).run.stats.tests.total) * 100)
+                          : 0}%
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Individual Request Results */}
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-lg font-semibold text-gray-800">Individual Request Results</h4>
+                    <div className="text-sm text-gray-500">
+                      {(execution.results as any).run.executions?.length || 0} requests executed
+                    </div>
+                  </div>
+                  
+                  {(execution.results as any).run.executions?.map((exec: any, index: number) => {
+                    const isPassed = !exec.assertions?.some((a: any) => a.error);
+                    const requestName = exec.item?.name || `Request ${index + 1}`;
+                    const method = exec.request?.method || 'GET';
+                    const url = exec.request?.url?.raw || exec.request?.url || 'Unknown URL';
+                    const responseTime = exec.response?.responseTime || 0;
+                    const statusCode = exec.response?.code || 'N/A';
+                    const responseSize = exec.response?.responseSize ? 
+                      `${(exec.response.responseSize / 1024).toFixed(1)} KB` : 'N/A';
+                    
+                    return (
+                      <Card key={index} className={`border-l-4 transition-all hover:shadow-md ${
+                        isPassed ? 'border-l-green-500 bg-green-50/30' : 'border-l-red-500 bg-red-50/30'
+                      }`}>
+                        <CardContent className="p-6">
+                          <div className="flex items-center justify-between mb-4">
+                            <div className="flex items-center space-x-3">
+                              <Badge variant={isPassed ? "default" : "destructive"} className="px-3 py-1 font-medium">
+                                {isPassed ? "✓ PASS" : "✗ FAIL"}
+                              </Badge>
+                              <span className={`px-3 py-1 rounded-md text-xs font-mono font-bold ${
+                                method === 'GET' ? 'bg-blue-100 text-blue-800' :
+                                method === 'POST' ? 'bg-green-100 text-green-800' :
+                                method === 'PUT' ? 'bg-yellow-100 text-yellow-800' :
+                                method === 'PATCH' ? 'bg-orange-100 text-orange-800' :
+                                method === 'DELETE' ? 'bg-red-100 text-red-800' :
+                                'bg-gray-100 text-gray-800'
+                              }`}>
+                                {method}
+                              </span>
+                              <h5 className="font-semibold text-gray-800 text-lg">{requestName}</h5>
+                            </div>
+                            
+                            <div className="flex items-center space-x-4 text-sm">
+                              <span className={`px-3 py-1 rounded-md font-mono font-bold ${
+                                statusCode >= 200 && statusCode < 300 ? 'bg-green-100 text-green-800' :
+                                statusCode >= 400 ? 'bg-red-100 text-red-800' :
+                                'bg-yellow-100 text-yellow-800'
+                              }`}>
+                                {statusCode}
+                              </span>
+                              <span className="text-gray-600 font-medium">{responseTime}ms</span>
+                              <span className="text-gray-600">{responseSize}</span>
+                            </div>
+                          </div>
+                          
+                          <div className="mb-4">
+                            <div className="text-xs text-gray-500 mb-2 font-medium uppercase tracking-wide">Request URL:</div>
+                            <div className="font-mono text-sm text-gray-700 bg-gray-100 p-3 rounded-md break-all border">
+                              {url}
+                            </div>
+                          </div>
+
+                          {exec.assertions && exec.assertions.length > 0 && (
+                            <div className="space-y-3">
+                              <div className="text-sm font-semibold text-gray-700 uppercase tracking-wide">Test Results:</div>
+                              {exec.assertions.map((assertion: any, assertIndex: number) => (
+                                <div key={assertIndex} className={`flex items-start space-x-3 p-3 rounded-lg text-sm ${
+                                  assertion.error ? 'bg-red-100 border border-red-200' : 'bg-green-100 border border-green-200'
+                                }`}>
+                                  <span className={`font-bold text-lg ${
+                                    assertion.error ? 'text-red-600' : 'text-green-600'
+                                  }`}>
+                                    {assertion.error ? "✗" : "✓"}
+                                  </span>
+                                  <div className="flex-1">
+                                    <div className={`font-medium ${
+                                      assertion.error ? 'text-red-800' : 'text-green-800'
+                                    }`}>
+                                      {assertion.assertion || 'Test validation'}
+                                    </div>
+                                    {assertion.error && (
+                                      <div className="text-red-700 mt-2 text-xs bg-red-50 p-2 rounded border">
+                                        <strong>Error:</strong> {assertion.error.message || 'Test failed'}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+
+                {/* Export and Action Buttons */}
+                <div className="flex items-center justify-between pt-6 border-t">
+                  <div className="text-sm text-gray-500">
+                    Test completed at {execution.startedAt ? new Date(execution.startedAt).toLocaleString() : 'Unknown time'}
+                  </div>
+                  <div className="flex space-x-3">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        const dataStr = JSON.stringify(execution.results, null, 2);
+                        const dataBlob = new Blob([dataStr], {type: 'application/json'});
+                        const url = URL.createObjectURL(dataBlob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = `test-results-${new Date().toISOString().slice(0, 10)}.json`;
+                        link.click();
+                      }}
+                      data-testid="button-export-results"
+                    >
+                      <i className="fas fa-download mr-2"></i>
+                      Export Results
+                    </Button>
+                    <Button
+                      onClick={() => executeMutation.mutate()}
+                      disabled={executeMutation.isPending}
+                      data-testid="button-run-again"
+                    >
+                      <i className="fas fa-redo mr-2"></i>
+                      Run Tests Again
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
       </div>
     </div>
   );

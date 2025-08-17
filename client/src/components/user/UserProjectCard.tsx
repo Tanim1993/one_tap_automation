@@ -198,7 +198,7 @@ export default function UserProjectCard({ project }: UserProjectCardProps) {
                 data-testid={`button-view-results-${project.id}`}
               >
                 <i className="fas fa-chart-line mr-2"></i>
-                View Details
+                View Results
               </Button>
               
               <Button
