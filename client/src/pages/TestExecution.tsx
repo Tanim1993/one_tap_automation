@@ -20,7 +20,7 @@ export default function TestExecution() {
 
   // Fetch project details
   const { data: project, isLoading: projectLoading } = useQuery<UserProject>({
-    queryKey: ["/api/user/projects", projectId],
+    queryKey: [`/api/user/projects/${projectId}`],
     enabled: !!projectId && isAuthenticated,
   });
 

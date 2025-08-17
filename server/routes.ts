@@ -330,6 +330,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/user/projects/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const projectId = req.params.id;
+
+      // Get all user projects to check access
+      const userProjects = await storage.getUserProjects(userId);
+      const project = userProjects.find(p => p.id === projectId);
+
+      if (!project) {
+        return res.status(404).json({ message: 'Project not found or not accessible' });
+      }
+
+      res.json(project);
+    } catch (error) {
+      console.error('Error fetching user project:', error);
+      res.status(500).json({ message: 'Failed to fetch project' });
+    }
+  });
+
   app.post('/api/user/projects/:id/execute', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
@@ -371,7 +391,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         });
 
-      res.json({ executionId: execution.id, message: 'Test execution started' });
+      res.json(execution);
     } catch (error) {
       console.error('Error starting test execution:', error);
       res.status(500).json({ message: 'Failed to start test execution' });

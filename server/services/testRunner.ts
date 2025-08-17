@@ -94,7 +94,6 @@ class TestRunner {
       const { stdout, stderr } = await execAsync(command, {
         timeout: 300000, // 5 minutes timeout
         cwd: process.cwd(),
-        env: { ...process.env, PATH: `${process.env.PATH}:/home/runner/workspace/node_modules/.bin` }
       });
 
       let results;
