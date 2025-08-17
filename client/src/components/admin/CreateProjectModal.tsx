@@ -42,8 +42,8 @@ export default function CreateProjectModal({ open, onClose }: CreateProjectModal
     defaultValues: {
       name: "",
       description: "",
-      testingTool: "postman",
-      status: "draft",
+      testingTool: "postman" as const,
+      status: "draft" as const,
     },
   });
 
@@ -202,6 +202,7 @@ export default function CreateProjectModal({ open, onClose }: CreateProjectModal
                             rows={3} 
                             placeholder="Brief description of the project" 
                             {...field}
+                            value={field.value || ""}
                             data-testid="textarea-project-description"
                           />
                         </FormControl>

@@ -171,6 +171,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     { name: 'environment', maxCount: 1 }
   ]), async (req: any, res) => {
     try {
+      console.log('Create project request body:', req.body);
+      console.log('Create project files:', req.files);
+      
       const user = await storage.getUser(req.user.claims.sub);
       if (user?.role !== 'admin') {
         return res.status(403).json({ message: 'Forbidden' });
