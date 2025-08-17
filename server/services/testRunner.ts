@@ -90,6 +90,8 @@ class TestRunner {
       }
 
       console.log('Executing Newman command:', command);
+      console.log('Collection path exists:', require('fs').existsSync(collectionPath));
+      console.log('Environment path exists:', environmentPath ? require('fs').existsSync(environmentPath) : 'No environment file');
 
       const { stdout, stderr } = await execAsync(command, {
         timeout: 300000, // 5 minutes timeout
@@ -97,6 +99,9 @@ class TestRunner {
         env: { ...process.env },
         maxBuffer: 1024 * 1024 * 10 // 10MB buffer
       });
+
+      console.log('Newman stdout length:', stdout?.length || 0);
+      console.log('Newman stderr:', stderr || 'No stderr');
 
       let results;
       try {
