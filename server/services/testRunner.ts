@@ -3,6 +3,7 @@ import { promises as fs } from 'fs';
 import * as fsSync from 'fs';
 import path from 'path';
 import { promisify } from 'util';
+import newman from 'newman';
 import type { ProjectWithAssignments } from '@shared/schema';
 
 const execAsync = promisify(exec);
@@ -84,39 +85,44 @@ class TestRunner {
     }
 
     try {
-      // Build Newman command with full path
-      let command = `./node_modules/.bin/newman run "${collectionPath}" --reporters json`;
-      if (environmentPath) {
-        command += ` --environment "${environmentPath}"`;
-      }
-
-      console.log('Executing Newman command:', command);
+      console.log('Using Newman Node.js API for better reliability');
       console.log('Collection path exists:', fsSync.existsSync(collectionPath));
       console.log('Environment path exists:', environmentPath ? fsSync.existsSync(environmentPath) : 'No environment file');
 
-      const { stdout, stderr } = await execAsync(command, {
-        timeout: 300000, // 5 minutes timeout
-        cwd: process.cwd(),
-        env: { ...process.env },
-        maxBuffer: 1024 * 1024 * 10 // 10MB buffer
-      });
+      // Use Newman Node.js API instead of CLI for better reliability
+      const newmanOptions: any = {
+        collection: collectionPath,
+        reporters: ['json'],
+        reporter: {
+          json: {}
+        }
+      };
 
-      console.log('Newman stdout length:', stdout?.length || 0);
-      console.log('Newman stderr:', stderr || 'No stderr');
-
-      let results;
-      try {
-        results = JSON.parse(stdout);
-      } catch (parseError: any) {
-        throw new Error(`Failed to parse Newman results: ${parseError.message}`);
+      if (environmentPath) {
+        newmanOptions.environment = environmentPath;
       }
 
+      // Execute Newman programmatically
+      const result = await new Promise<any>((resolve, reject) => {
+        newman.run(newmanOptions, (err, summary) => {
+          if (err) {
+            console.error('Newman execution error:', err);
+            reject(err);
+          } else {
+            console.log('Newman execution completed successfully');
+            resolve(summary);
+          }
+        });
+      });
+
+      console.log('Newman result structure:', JSON.stringify(result, null, 2));
+
       const duration = Date.now() - startTime;
-      const totalTests = results.run?.stats?.requests?.total || 0;
-      const failedTests = results.run?.stats?.requests?.failed || 0;
+      const totalTests = result.run?.stats?.requests?.total || 0;
+      const failedTests = result.run?.stats?.requests?.failed || 0;
       const passedTests = totalTests - failedTests;
 
-      const tests = results.run?.executions?.map((execution: any) => ({
+      const tests = result.run?.executions?.map((execution: any) => ({
         name: execution.item?.name || 'Unnamed Test',
         status: execution.response?.code >= 200 && execution.response?.code < 300 ? 'passed' : 'failed',
         duration: execution.response?.responseTime || 0,
