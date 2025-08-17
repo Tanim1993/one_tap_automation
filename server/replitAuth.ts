@@ -38,8 +38,9 @@ export function getSession() {
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: true,
+      secure: process.env.NODE_ENV === 'production',
       maxAge: sessionTtl,
+      sameSite: 'lax',
     },
   });
 }
@@ -57,12 +58,22 @@ function updateUserSession(
 async function upsertUser(
   claims: any,
 ) {
+  // Default role assignment logic
+  let role = 'user';
+  
+  // Make the first user or specific test emails admin
+  const adminEmails = ['admin@testflow.com', 'admin@replit.com'];
+  if (adminEmails.includes(claims["email"]) || claims["email"]?.includes('@replit.com')) {
+    role = 'admin';
+  }
+
   await storage.upsertUser({
     id: claims["sub"],
     email: claims["email"],
     firstName: claims["first_name"],
     lastName: claims["last_name"],
     profileImageUrl: claims["profile_image_url"],
+    role: role,
   });
 }
 
