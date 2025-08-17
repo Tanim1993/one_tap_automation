@@ -27,7 +27,9 @@ interface CreateProjectModalProps {
   onClose: () => void;
 }
 
-const formSchema = insertProjectSchema.extend({
+const formSchema = insertProjectSchema.omit({
+  createdBy: true,
+}).extend({
   assignedUsers: z.array(z.string()).optional(),
 });
 

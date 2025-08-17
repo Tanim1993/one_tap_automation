@@ -226,7 +226,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       console.log('Project data before validation:', projectData);
-      const validatedData = insertProjectSchema.parse(projectData);
+      
+      // Validate data without createdBy for form, then add it
+      const dataWithoutCreatedBy = { ...projectData };
+      delete dataWithoutCreatedBy.createdBy;
+      
+      const validatedData = {
+        ...insertProjectSchema.omit({ createdBy: true }).parse(dataWithoutCreatedBy),
+        createdBy: req.user.claims.sub,
+      };
       console.log('Validated project data:', validatedData);
       const project = await storage.createProject(validatedData);
 
