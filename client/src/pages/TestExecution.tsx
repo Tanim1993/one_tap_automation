@@ -107,6 +107,8 @@ export default function TestExecution() {
     },
   });
 
+  const isLoading = projectLoading || executionLoading;
+
   // Handle unauthorized access
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -121,8 +123,6 @@ export default function TestExecution() {
       return;
     }
   }, [isAuthenticated, isLoading, toast]);
-
-  const isLoading = projectLoading || executionLoading;
 
   if (isLoading) {
     return (
@@ -169,20 +169,20 @@ export default function TestExecution() {
                   Back to Dashboard
                 </Button>
               </div>
-              <h1 className="text-3xl font-bold text-gray-900">{project.name}</h1>
-              <p className="text-gray-600 mt-1">{project.description || 'No description provided'}</p>
+              <h1 className="text-3xl font-bold text-gray-900">{project?.name || 'Unknown Project'}</h1>
+              <p className="text-gray-600 mt-1">{project?.description || 'No description provided'}</p>
             </div>
             <div className="flex items-center space-x-3">
               <Badge variant="outline" className="capitalize">
-                <i className={`fas ${project.testingTool === 'postman' ? 'fa-file-alt' : 'fa-code'} mr-2`}></i>
-                {project.testingTool}
+                <i className={`fas ${project?.testingTool === 'postman' ? 'fa-file-alt' : 'fa-code'} mr-2`}></i>
+                {project?.testingTool || 'Unknown'}
               </Badge>
             </div>
           </div>
         </div>
 
         {/* Test Collection Preview */}
-        {showPreview && (
+        {showPreview && project && (
           <TestPreview
             projectName={project.name}
             testingTool={project.testingTool}
@@ -193,7 +193,7 @@ export default function TestExecution() {
               
               // Initialize live tests based on collection
               const testItems: any[] = [];
-              if (project.configuration?.item) {
+              if (project?.configuration?.item) {
                 const parseItems = (items: any[]) => {
                   items.forEach((item) => {
                     if (item.item) {
@@ -274,13 +274,14 @@ export default function TestExecution() {
                     <TestResultCard 
                       key={index}
                       index={index}
-                      test={{
+                      result={{
                         name: exec.item?.name || `Test ${index + 1}`,
                         method: exec.request?.method || 'GET',
                         url: exec.request?.url?.raw || exec.request?.url || 'N/A',
                         status: exec.response?.code < 400 ? 'passed' : 'failed',
                         responseTime: exec.response?.responseTime || 0,
                         statusCode: exec.response?.code || 0,
+                        responseSize: `${exec.response?.responseSize || 0}B`,
                         assertions: exec.assertions?.map((assertion: any) => ({
                           name: assertion.assertion,
                           passed: !assertion.error,
@@ -293,16 +294,16 @@ export default function TestExecution() {
                 ) : (
                   // Demo data for visualization
                   [
-                    { name: "Admin Login", method: "POST", url: "https://alpha-admin-api.telecash.finance/api/v1/admin/token", status: "passed", responseTime: 213, statusCode: 200, assertions: [{ name: "Status code is 200", passed: true }, { name: "Response has token", passed: true }] },
-                    { name: "User Registration", method: "POST", url: "https://alpha-admin-api.telecash.finance/api/v1/users", status: "passed", responseTime: 342, statusCode: 201, assertions: [{ name: "Status code is 201", passed: true }, { name: "User created successfully", passed: true }] },
-                    { name: "Invalid Login Test", method: "POST", url: "https://alpha-admin-api.telecash.finance/api/v1/admin/token", status: "failed", responseTime: 89, statusCode: 401, assertions: [{ name: "Status code is 401", passed: true }, { name: "Error message present", passed: false, error: "No error message in response" }], error: "HTTP 401: Unauthorized" },
-                    { name: "Get User Profile", method: "GET", url: "https://alpha-admin-api.telecash.finance/api/v1/users/profile", status: "passed", responseTime: 156, statusCode: 200, assertions: [{ name: "Status code is 200", passed: true }, { name: "Profile data present", passed: true }] },
-                    { name: "Update User Settings", method: "PATCH", url: "https://alpha-admin-api.telecash.finance/api/v1/users/settings", status: "passed", responseTime: 234, statusCode: 200, assertions: [{ name: "Status code is 200", passed: true }, { name: "Settings updated", passed: true }] },
-                    { name: "Delete User Account", method: "DELETE", url: "https://alpha-admin-api.telecash.finance/api/v1/users/123", status: "failed", responseTime: 445, statusCode: 500, assertions: [{ name: "Status code is 200", passed: false, error: "Expected 200 but got 500" }, { name: "Account deleted", passed: false, error: "Server error occurred" }], error: "HTTP 500: Internal Server Error" },
-                    { name: "Health Check", method: "GET", url: "https://alpha-admin-api.telecash.finance/api/health", status: "passed", responseTime: 45, statusCode: 200, assertions: [{ name: "Status code is 200", passed: true }, { name: "Service healthy", passed: true }] },
-                    { name: "API Rate Limit Test", method: "GET", url: "https://alpha-admin-api.telecash.finance/api/v1/data", status: "passed", responseTime: 278, statusCode: 200, assertions: [{ name: "Status code is 200", passed: true }, { name: "Rate limit not exceeded", passed: true }] }
-                  ].map((test, index) => (
-                    <TestResultCard key={index} index={index} test={test} />
+                    { name: "Admin Login", method: "POST", url: "https://alpha-admin-api.telecash.finance/api/v1/admin/token", status: "passed", responseTime: 213, statusCode: 200, responseSize: "2.1KB", assertions: [{ name: "Status code is 200", passed: true }, { name: "Response has token", passed: true }] },
+                    { name: "User Registration", method: "POST", url: "https://alpha-admin-api.telecash.finance/api/v1/users", status: "passed", responseTime: 342, statusCode: 201, responseSize: "1.5KB", assertions: [{ name: "Status code is 201", passed: true }, { name: "User created successfully", passed: true }] },
+                    { name: "Invalid Login Test", method: "POST", url: "https://alpha-admin-api.telecash.finance/api/v1/admin/token", status: "failed", responseTime: 89, statusCode: 401, responseSize: "0.8KB", assertions: [{ name: "Status code is 401", passed: true }, { name: "Error message present", passed: false, error: "No error message in response" }], error: "HTTP 401: Unauthorized" },
+                    { name: "Get User Profile", method: "GET", url: "https://alpha-admin-api.telecash.finance/api/v1/users/profile", status: "passed", responseTime: 156, statusCode: 200, responseSize: "3.2KB", assertions: [{ name: "Status code is 200", passed: true }, { name: "Profile data present", passed: true }] },
+                    { name: "Update User Settings", method: "PATCH", url: "https://alpha-admin-api.telecash.finance/api/v1/users/settings", status: "passed", responseTime: 234, statusCode: 200, responseSize: "1.1KB", assertions: [{ name: "Status code is 200", passed: true }, { name: "Settings updated", passed: true }] },
+                    { name: "Delete User Account", method: "DELETE", url: "https://alpha-admin-api.telecash.finance/api/v1/users/123", status: "failed", responseTime: 445, statusCode: 500, responseSize: "0.5KB", assertions: [{ name: "Status code is 200", passed: false, error: "Expected 200 but got 500" }, { name: "Account deleted", passed: false, error: "Server error occurred" }], error: "HTTP 500: Internal Server Error" },
+                    { name: "Health Check", method: "GET", url: "https://alpha-admin-api.telecash.finance/api/health", status: "passed", responseTime: 45, statusCode: 200, responseSize: "0.3KB", assertions: [{ name: "Status code is 200", passed: true }, { name: "Service healthy", passed: true }] },
+                    { name: "API Rate Limit Test", method: "GET", url: "https://alpha-admin-api.telecash.finance/api/v1/data", status: "passed", responseTime: 278, statusCode: 200, responseSize: "4.7KB", assertions: [{ name: "Status code is 200", passed: true }, { name: "Rate limit not exceeded", passed: true }] }
+                  ].map((result, index) => (
+                    <TestResultCard key={index} index={index} result={result} />
                   ))
                 )}
               </CardContent>
