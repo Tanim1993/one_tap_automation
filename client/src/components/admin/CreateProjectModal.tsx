@@ -144,7 +144,12 @@ export default function CreateProjectModal({ open, onClose }: CreateProjectModal
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={(e) => {
+            e.preventDefault();
+            console.log('Form submit event triggered');
+            console.log('Form errors:', form.formState.errors);
+            form.handleSubmit(onSubmit)(e);
+          }} className="space-y-6">
             {/* Step 1: Basic Information */}
             <div className="space-y-6">
               <div className="flex items-center space-x-4 mb-6">
