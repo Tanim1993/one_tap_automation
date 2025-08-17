@@ -71,6 +71,14 @@ export default function AdminDashboard() {
                   </span>
                 </button>
               </div>
+              <button
+                className="px-3 py-1 text-sm border border-gray-300 rounded-md hover:bg-gray-50 ml-4"
+                onClick={() => window.location.href = '/api/logout'}
+                data-testid="button-logout"
+              >
+                <i className="fas fa-sign-out-alt mr-2"></i>
+                Logout
+              </button>
             </div>
           </div>
         </header>
