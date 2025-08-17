@@ -146,7 +146,7 @@ class TestRunner {
   private async executePlaywrightTest(project: ProjectWithAssignments): Promise<TestResults> {
     const startTime = Date.now();
 
-    if (!project.configuration || !project.configuration.tests) {
+    if (!project.configuration || !(project.configuration as any).tests) {
       throw new Error('No Playwright test configuration provided');
     }
 
@@ -158,7 +158,7 @@ class TestRunner {
       const command = `npx playwright test "${testPath}" --reporter=json`;
       const { stdout, stderr } = await execAsync(command, {
         timeout: 600000, // 10 minutes timeout
-        env: { ...process.env, ...project.environmentVariables },
+        env: { ...process.env, ...(project.environmentVariables as any) },
       });
 
       let results;
@@ -203,7 +203,7 @@ class TestRunner {
   private async executeSeleniumTest(project: ProjectWithAssignments): Promise<TestResults> {
     const startTime = Date.now();
 
-    if (!project.configuration || !project.configuration.tests) {
+    if (!project.configuration || !(project.configuration as any).tests) {
       throw new Error('No Selenium test configuration provided');
     }
 
@@ -215,7 +215,7 @@ class TestRunner {
       const command = `node "${testPath}"`;
       const { stdout, stderr } = await execAsync(command, {
         timeout: 600000, // 10 minutes timeout
-        env: { ...process.env, ...project.environmentVariables },
+        env: { ...process.env, ...(project.environmentVariables as any) },
       });
 
       let results;

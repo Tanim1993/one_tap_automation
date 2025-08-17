@@ -43,7 +43,7 @@ export default function TestExecution() {
   const executeMutation = useMutation({
     mutationFn: async (): Promise<TestExecution> => {
       const response = await apiRequest(`/api/user/projects/${projectId}/execute`, 'POST');
-      return response;
+      return response as TestExecution;
     },
     onSuccess: (data: TestExecution) => {
       setCurrentExecution(data);
