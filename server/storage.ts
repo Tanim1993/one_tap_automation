@@ -111,10 +111,10 @@ export class DatabaseStorage implements IStorage {
         },
         lastExecution: sql`
           (SELECT row_to_json(t) FROM (
-            SELECT id, status, "startedAt", "completedAt", duration
+            SELECT id, execution_status, started_at, completed_at, duration
             FROM test_executions 
             WHERE project_id = ${projects.id}
-            ORDER BY "startedAt" DESC 
+            ORDER BY started_at DESC 
             LIMIT 1
           ) t)
         `.as('last_execution'),
@@ -134,7 +134,7 @@ export class DatabaseStorage implements IStorage {
       if (!projectMap.has(projectId)) {
         projectMap.set(projectId, {
           ...row.project,
-          createdBy: row.creator!,
+          createdBy: row.creator as User,
           assignments: [],
           lastExecution: (row.lastExecution as any) || undefined,
         });
@@ -315,12 +315,12 @@ export class DatabaseStorage implements IStorage {
     const [todayTests] = await db
       .select({ count: count() })
       .from(testExecutions)
-      .where(sql`"startedAt" >= ${today}`);
+      .where(sql`"started_at" >= ${today}`);
 
     const [successTests] = await db
       .select({ count: count() })
       .from(testExecutions)
-      .where(eq(testExecutions.status, 'completed'));
+      .where(sql`execution_status = 'completed'`);
 
     const [totalTests] = await db
       .select({ count: count() })
@@ -355,7 +355,7 @@ export class DatabaseStorage implements IStorage {
       .from(testExecutions)
       .where(and(
         eq(testExecutions.userId, userId),
-        sql`"startedAt" >= ${today}`
+        sql`"started_at" >= ${today}`
       ));
 
     const [successTests] = await db
@@ -363,7 +363,7 @@ export class DatabaseStorage implements IStorage {
       .from(testExecutions)
       .where(and(
         eq(testExecutions.userId, userId),
-        eq(testExecutions.status, 'completed')
+        sql`execution_status = 'completed'`
       ));
 
     const [failedTests] = await db
@@ -371,7 +371,7 @@ export class DatabaseStorage implements IStorage {
       .from(testExecutions)
       .where(and(
         eq(testExecutions.userId, userId),
-        eq(testExecutions.status, 'failed')
+        sql`execution_status = 'failed'`
       ));
 
     const [totalTests] = await db
