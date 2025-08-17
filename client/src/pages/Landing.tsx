@@ -24,15 +24,44 @@ export default function Landing() {
               Admins configure projects effortlessly, while users execute tests with a single click.
             </p>
             
-            <Button
-              size="lg"
-              className="bg-primary hover:bg-blue-600 text-white px-8 py-3 rounded-lg"
-              onClick={() => window.location.href = '/api/login'}
-              data-testid="button-login"
-            >
-              <i className="fas fa-sign-in-alt mr-2"></i>
-              Sign In to Get Started
-            </Button>
+            <div className="space-y-4">
+              <Button
+                size="lg"
+                className="bg-primary hover:bg-blue-600 text-white px-8 py-3 rounded-lg"
+                onClick={() => window.location.href = '/api/login'}
+                data-testid="button-login"
+              >
+                <i className="fas fa-sign-in-alt mr-2"></i>
+                Sign In to Get Started
+              </Button>
+              
+              {/* Development Test Login */}
+              {import.meta.env.DEV && (
+                <div className="text-center">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={async () => {
+                      try {
+                        const response = await fetch('/api/auth/test-admin', {
+                          method: 'POST',
+                          credentials: 'include',
+                        });
+                        if (response.ok) {
+                          window.location.reload();
+                        }
+                      } catch (error) {
+                        console.error('Test login failed:', error);
+                      }
+                    }}
+                    data-testid="button-test-admin"
+                  >
+                    <i className="fas fa-cog mr-2"></i>
+                    Test Admin Login (Dev)
+                  </Button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

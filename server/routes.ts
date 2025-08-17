@@ -43,6 +43,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Test route to create admin session (development only)
+  app.post('/api/auth/test-admin', async (req, res) => {
+    if (process.env.NODE_ENV !== 'development') {
+      return res.status(404).json({ message: 'Not found' });
+    }
+
+    try {
+      // Get or create admin user
+      let adminUser = await storage.getUser('admin-001');
+      if (!adminUser) {
+        adminUser = await storage.upsertUser({
+          id: 'admin-001',
+          email: 'admin@testflow.com',
+          firstName: 'Admin',
+          lastName: 'User',
+          role: 'admin',
+        });
+      }
+
+      // Create test session manually
+      const testUser = {
+        claims: {
+          sub: 'admin-001',
+          email: 'admin@testflow.com',
+          first_name: 'Admin',
+          last_name: 'User',
+          exp: Math.floor(Date.now() / 1000) + 3600, // 1 hour
+        },
+        access_token: 'test-token',
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+      };
+
+      // Manually log in the user
+      req.login(testUser, (err) => {
+        if (err) {
+          console.error('Login error:', err);
+          return res.status(500).json({ message: 'Login failed' });
+        }
+        res.json({ success: true, user: adminUser });
+      });
+    } catch (error) {
+      console.error('Test admin creation error:', error);
+      res.status(500).json({ message: 'Failed to create test admin' });
+    }
+  });
+
   // Admin routes
   app.get('/api/admin/stats', isAuthenticated, async (req: any, res) => {
     try {
