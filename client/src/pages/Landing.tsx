@@ -37,28 +37,52 @@ export default function Landing() {
               
               {/* Development Test Login */}
               {import.meta.env.DEV && (
-                <div className="text-center">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={async () => {
-                      try {
-                        const response = await fetch('/api/auth/test-admin', {
-                          method: 'POST',
-                          credentials: 'include',
-                        });
-                        if (response.ok) {
-                          window.location.reload();
+                <div className="text-center space-y-2">
+                  <div className="text-sm text-gray-500 mb-2">Development Test Accounts:</div>
+                  <div className="flex justify-center space-x-4">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={async () => {
+                        try {
+                          const response = await fetch('/api/auth/test-admin', {
+                            method: 'POST',
+                            credentials: 'include',
+                          });
+                          if (response.ok) {
+                            window.location.reload();
+                          }
+                        } catch (error) {
+                          console.error('Test login failed:', error);
                         }
-                      } catch (error) {
-                        console.error('Test login failed:', error);
-                      }
-                    }}
-                    data-testid="button-test-admin"
-                  >
-                    <i className="fas fa-cog mr-2"></i>
-                    Test Admin Login (Dev)
-                  </Button>
+                      }}
+                      data-testid="button-test-admin"
+                    >
+                      <i className="fas fa-cog mr-2"></i>
+                      Login as Admin
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={async () => {
+                        try {
+                          const response = await fetch('/api/auth/test-user', {
+                            method: 'POST',
+                            credentials: 'include',
+                          });
+                          if (response.ok) {
+                            window.location.reload();
+                          }
+                        } catch (error) {
+                          console.error('Test login failed:', error);
+                        }
+                      }}
+                      data-testid="button-test-user"
+                    >
+                      <i className="fas fa-user mr-2"></i>
+                      Login as User
+                    </Button>
+                  </div>
                 </div>
               )}
             </div>

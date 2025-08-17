@@ -81,11 +81,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.error('Login error:', err);
           return res.status(500).json({ message: 'Login failed' });
         }
-        res.json({ success: true, user: adminUser });
+        res.json({ success: true, user: adminUser, redirect: '/' });
       });
     } catch (error) {
       console.error('Test admin creation error:', error);
       res.status(500).json({ message: 'Failed to create test admin' });
+    }
+  });
+
+  // Test route to create user session (development only)
+  app.post('/api/auth/test-user', async (req, res) => {
+    if (process.env.NODE_ENV !== 'development') {
+      return res.status(404).json({ message: 'Not found' });
+    }
+
+    try {
+      // Get or create test user
+      let testUser = await storage.getUser('user-001');
+      if (!testUser) {
+        testUser = await storage.upsertUser({
+          id: 'user-001',
+          email: 'user@testflow.com',
+          firstName: 'Test',
+          lastName: 'User',
+          role: 'user',
+        });
+      }
+
+      // Create test session manually
+      const userSession = {
+        claims: {
+          sub: 'user-001',
+          email: 'user@testflow.com',
+          first_name: 'Test',
+          last_name: 'User',
+          exp: Math.floor(Date.now() / 1000) + 3600, // 1 hour
+        },
+        access_token: 'test-token',
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+      };
+
+      // Manually log in the user
+      req.login(userSession, (err) => {
+        if (err) {
+          console.error('Login error:', err);
+          return res.status(500).json({ message: 'Login failed' });
+        }
+        res.json({ success: true, user: testUser, redirect: '/' });
+      });
+    } catch (error) {
+      console.error('Test user creation error:', error);
+      res.status(500).json({ message: 'Failed to create test user' });
     }
   });
 
