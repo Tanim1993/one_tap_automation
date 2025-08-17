@@ -241,7 +241,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Assign users to project if provided
       if (req.body.assignedUsers) {
         const userIds = JSON.parse(req.body.assignedUsers);
+        console.log('Assigning users to project:', userIds);
         for (const userId of userIds) {
+          console.log('Assigning user:', userId, 'to project:', project.id);
           await storage.assignUserToProject({
             projectId: project.id,
             userId,

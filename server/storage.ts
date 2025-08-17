@@ -140,7 +140,7 @@ export class DatabaseStorage implements IStorage {
         });
       }
 
-      if (row.assignmentId && (row.assignedUser as any).assigned_user_id) {
+      if (row.assignmentId && (row.assignedUser as any)?.assigned_user_id) {
         const project = projectMap.get(projectId)!;
         const assignedUser = row.assignedUser as any;
         project.assignments.push({
