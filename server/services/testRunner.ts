@@ -1,0 +1,352 @@
+import { exec } from 'child_process';
+import { promises as fs } from 'fs';
+import path from 'path';
+import { promisify } from 'util';
+import type { ProjectWithAssignments } from '@shared/schema';
+
+const execAsync = promisify(exec);
+
+interface TestResults {
+  duration: number;
+  totalTests: number;
+  passedTests: number;
+  failedTests: number;
+  tests: Array<{
+    name: string;
+    status: 'passed' | 'failed';
+    duration: number;
+    error?: string;
+    request?: any;
+    response?: any;
+  }>;
+}
+
+class TestRunner {
+  private async createTempFile(content: string, extension: string): Promise<string> {
+    const tempDir = path.join(process.cwd(), 'temp');
+    await fs.mkdir(tempDir, { recursive: true });
+    
+    const fileName = `test_${Date.now()}_${Math.random().toString(36).substr(2, 9)}.${extension}`;
+    const filePath = path.join(tempDir, fileName);
+    
+    await fs.writeFile(filePath, content);
+    return filePath;
+  }
+
+  private async cleanupFile(filePath: string): Promise<void> {
+    try {
+      await fs.unlink(filePath);
+    } catch (error) {
+      console.warn('Failed to cleanup temp file:', filePath);
+    }
+  }
+
+  async executeTest(executionId: string, project: ProjectWithAssignments): Promise<TestResults> {
+    const startTime = Date.now();
+
+    try {
+      switch (project.testingTool) {
+        case 'postman':
+          return await this.executePostmanTest(project);
+        case 'playwright':
+          return await this.executePlaywrightTest(project);
+        case 'selenium':
+          return await this.executeSeleniumTest(project);
+        default:
+          throw new Error(`Unsupported testing tool: ${project.testingTool}`);
+      }
+    } catch (error) {
+      console.error(`Test execution failed for project ${project.id}:`, error);
+      throw error;
+    }
+  }
+
+  private async executePostmanTest(project: ProjectWithAssignments): Promise<TestResults> {
+    const startTime = Date.now();
+
+    if (!project.configuration) {
+      throw new Error('No Postman collection configuration provided');
+    }
+
+    // Create temporary files
+    const collectionPath = await this.createTempFile(
+      JSON.stringify(project.configuration),
+      'json'
+    );
+
+    let environmentPath: string | undefined;
+    if (project.environmentVariables) {
+      environmentPath = await this.createTempFile(
+        JSON.stringify(project.environmentVariables),
+        'json'
+      );
+    }
+
+    try {
+      // Build Newman command
+      let command = `npx newman run "${collectionPath}" --reporters json`;
+      if (environmentPath) {
+        command += ` --environment "${environmentPath}"`;
+      }
+
+      const { stdout, stderr } = await execAsync(command, {
+        timeout: 300000, // 5 minutes timeout
+      });
+
+      let results;
+      try {
+        results = JSON.parse(stdout);
+      } catch (parseError) {
+        throw new Error(`Failed to parse Newman results: ${parseError.message}`);
+      }
+
+      const duration = Date.now() - startTime;
+      const totalTests = results.run?.stats?.requests?.total || 0;
+      const failedTests = results.run?.stats?.requests?.failed || 0;
+      const passedTests = totalTests - failedTests;
+
+      const tests = results.run?.executions?.map((execution: any) => ({
+        name: execution.item?.name || 'Unnamed Test',
+        status: execution.response?.code >= 200 && execution.response?.code < 300 ? 'passed' : 'failed',
+        duration: execution.response?.responseTime || 0,
+        error: execution.response?.code >= 400 ? `HTTP ${execution.response?.code}: ${execution.response?.status}` : undefined,
+        request: {
+          method: execution.request?.method,
+          url: execution.request?.url,
+          headers: execution.request?.header,
+          body: execution.request?.body,
+        },
+        response: {
+          code: execution.response?.code,
+          status: execution.response?.status,
+          responseTime: execution.response?.responseTime,
+          responseSize: execution.response?.responseSize,
+        },
+      })) || [];
+
+      return {
+        duration,
+        totalTests,
+        passedTests,
+        failedTests,
+        tests,
+      };
+    } finally {
+      // Cleanup temporary files
+      await this.cleanupFile(collectionPath);
+      if (environmentPath) {
+        await this.cleanupFile(environmentPath);
+      }
+    }
+  }
+
+  private async executePlaywrightTest(project: ProjectWithAssignments): Promise<TestResults> {
+    const startTime = Date.now();
+
+    if (!project.configuration || !project.configuration.tests) {
+      throw new Error('No Playwright test configuration provided');
+    }
+
+    // Create test file from configuration
+    const testContent = this.generatePlaywrightTestContent(project.configuration);
+    const testPath = await this.createTempFile(testContent, 'js');
+
+    try {
+      const command = `npx playwright test "${testPath}" --reporter=json`;
+      const { stdout, stderr } = await execAsync(command, {
+        timeout: 600000, // 10 minutes timeout
+        env: { ...process.env, ...project.environmentVariables },
+      });
+
+      let results;
+      try {
+        results = JSON.parse(stdout);
+      } catch (parseError) {
+        // Try parsing stderr if stdout fails
+        try {
+          results = JSON.parse(stderr);
+        } catch {
+          throw new Error(`Failed to parse Playwright results: ${parseError.message}`);
+        }
+      }
+
+      const duration = Date.now() - startTime;
+      const suites = results.suites || [];
+      const allTests = suites.flatMap((suite: any) => suite.tests || []);
+      
+      const totalTests = allTests.length;
+      const passedTests = allTests.filter((test: any) => test.outcome === 'expected').length;
+      const failedTests = totalTests - passedTests;
+
+      const tests = allTests.map((test: any) => ({
+        name: test.title,
+        status: test.outcome === 'expected' ? 'passed' : 'failed',
+        duration: test.results?.[0]?.duration || 0,
+        error: test.outcome !== 'expected' ? test.results?.[0]?.error?.message : undefined,
+      }));
+
+      return {
+        duration,
+        totalTests,
+        passedTests,
+        failedTests,
+        tests,
+      };
+    } finally {
+      await this.cleanupFile(testPath);
+    }
+  }
+
+  private async executeSeleniumTest(project: ProjectWithAssignments): Promise<TestResults> {
+    const startTime = Date.now();
+
+    if (!project.configuration || !project.configuration.tests) {
+      throw new Error('No Selenium test configuration provided');
+    }
+
+    // Create test file from configuration
+    const testContent = this.generateSeleniumTestContent(project.configuration);
+    const testPath = await this.createTempFile(testContent, 'js');
+
+    try {
+      const command = `node "${testPath}"`;
+      const { stdout, stderr } = await execAsync(command, {
+        timeout: 600000, // 10 minutes timeout
+        env: { ...process.env, ...project.environmentVariables },
+      });
+
+      let results;
+      try {
+        results = JSON.parse(stdout);
+      } catch (parseError) {
+        throw new Error(`Failed to parse Selenium results: ${parseError.message}`);
+      }
+
+      const duration = Date.now() - startTime;
+      
+      return {
+        duration,
+        totalTests: results.totalTests,
+        passedTests: results.passedTests,
+        failedTests: results.failedTests,
+        tests: results.tests,
+      };
+    } finally {
+      await this.cleanupFile(testPath);
+    }
+  }
+
+  private generatePlaywrightTestContent(config: any): string {
+    const tests = config.tests || [];
+    
+    return `
+const { test, expect } = require('@playwright/test');
+
+${tests.map((testCase: any, index: number) => `
+test('${testCase.name || `Test ${index + 1}`}', async ({ page }) => {
+  try {
+    ${testCase.steps?.map((step: any) => {
+      switch (step.action) {
+        case 'navigate':
+          return `await page.goto('${step.url}');`;
+        case 'click':
+          return `await page.click('${step.selector}');`;
+        case 'type':
+          return `await page.fill('${step.selector}', '${step.text}');`;
+        case 'wait':
+          return `await page.waitForSelector('${step.selector}');`;
+        default:
+          return `// Unknown action: ${step.action}`;
+      }
+    }).join('\n    ')}
+  } catch (error) {
+    throw error;
+  }
+});
+`).join('\n')}
+`;
+  }
+
+  private generateSeleniumTestContent(config: any): string {
+    const tests = config.tests || [];
+    
+    return `
+const { Builder, By, Key, until } = require('selenium-webdriver');
+const chrome = require('selenium-webdriver/chrome');
+
+async function runTests() {
+  const options = new chrome.Options();
+  options.addArguments('--headless', '--no-sandbox', '--disable-dev-shm-usage');
+  
+  const driver = await new Builder()
+    .forBrowser('chrome')
+    .setChromeOptions(options)
+    .build();
+
+  const results = {
+    totalTests: ${tests.length},
+    passedTests: 0,
+    failedTests: 0,
+    tests: []
+  };
+
+  try {
+    ${tests.map((testCase: any, index: number) => `
+    // Test: ${testCase.name || `Test ${index + 1}`}
+    try {
+      const startTime = Date.now();
+      ${testCase.steps?.map((step: any) => {
+        switch (step.action) {
+          case 'navigate':
+            return `await driver.get('${step.url}');`;
+          case 'click':
+            return `await driver.findElement(By.css('${step.selector}')).click();`;
+          case 'type':
+            return `await driver.findElement(By.css('${step.selector}')).sendKeys('${step.text}');`;
+          case 'wait':
+            return `await driver.wait(until.elementLocated(By.css('${step.selector}')), 10000);`;
+          default:
+            return `// Unknown action: ${step.action}`;
+        }
+      }).join('\n      ')}
+      
+      const duration = Date.now() - startTime;
+      results.tests.push({
+        name: '${testCase.name || `Test ${index + 1}`}',
+        status: 'passed',
+        duration: duration
+      });
+      results.passedTests++;
+    } catch (error) {
+      const duration = Date.now() - startTime;
+      results.tests.push({
+        name: '${testCase.name || `Test ${index + 1}`}',
+        status: 'failed',
+        duration: duration,
+        error: error.message
+      });
+      results.failedTests++;
+    }
+    `).join('\n')}
+  } finally {
+    await driver.quit();
+  }
+
+  console.log(JSON.stringify(results));
+}
+
+runTests().catch(error => {
+  console.error(JSON.stringify({
+    totalTests: ${tests.length},
+    passedTests: 0,
+    failedTests: ${tests.length},
+    tests: [],
+    error: error.message
+  }));
+  process.exit(1);
+});
+`;
+  }
+}
+
+export const testRunner = new TestRunner();
