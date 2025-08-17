@@ -235,10 +235,10 @@ export class DatabaseStorage implements IStorage {
         project: projects,
         lastExecution: sql`
           (SELECT row_to_json(t) FROM (
-            SELECT id, status, "startedAt", "completedAt", duration, results, "errorMessage"
+            SELECT id, execution_status as status, started_at, completed_at, duration, results, error_message
             FROM test_executions 
             WHERE project_id = ${projects.id} AND user_id = ${userId}
-            ORDER BY "startedAt" DESC 
+            ORDER BY started_at DESC 
             LIMIT 1
           ) t)
         `.as('last_execution'),
