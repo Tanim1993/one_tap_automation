@@ -85,6 +85,7 @@ export default function CreateProjectModal({ open, onClose }: CreateProjectModal
 
       if (!response.ok) {
         const error = await response.text();
+        console.error('Server response error:', error);
         throw new Error(error || 'Failed to create project');
       }
 
@@ -100,8 +101,9 @@ export default function CreateProjectModal({ open, onClose }: CreateProjectModal
       handleClose();
     },
     onError: (error) => {
+      console.error('Project creation error:', error);
       toast({
-        title: "Error",
+        title: "Error", 
         description: error.message,
         variant: "destructive",
       });
@@ -125,6 +127,10 @@ export default function CreateProjectModal({ open, onClose }: CreateProjectModal
   };
 
   const onSubmit = (data: z.infer<typeof formSchema>) => {
+    console.log('Form submitted with data:', data);
+    console.log('Selected users:', selectedUsers);
+    console.log('Config file:', configFile);
+    console.log('Env file:', envFile);
     createProjectMutation.mutate(data);
   };
 
