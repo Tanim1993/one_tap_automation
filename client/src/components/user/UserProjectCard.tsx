@@ -194,12 +194,11 @@ export default function UserProjectCard({ project }: UserProjectCardProps) {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => setShowResults(true)}
-                disabled={!project.lastExecution}
+                onClick={() => window.location.href = `/test/${project.id}`}
                 data-testid={`button-view-results-${project.id}`}
               >
                 <i className="fas fa-chart-line mr-2"></i>
-                {project.lastExecution ? 'View Results' : 'No Results'}
+                View Details
               </Button>
               
               <Button

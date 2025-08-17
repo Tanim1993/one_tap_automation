@@ -42,8 +42,16 @@ export default function TestExecution() {
   // Execute test mutation
   const executeMutation = useMutation({
     mutationFn: async (): Promise<TestExecution> => {
-      const response = await apiRequest(`/api/user/projects/${projectId}/execute`, 'POST');
-      return response as unknown as TestExecution;
+      const response = await fetch(`/api/user/projects/${projectId}/execute`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include'
+      });
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || `HTTP ${response.status}: ${response.statusText}`);
+      }
+      return await response.json();
     },
     onSuccess: (data: TestExecution) => {
       setCurrentExecution(data);

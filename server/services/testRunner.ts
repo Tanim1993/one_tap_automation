@@ -94,7 +94,8 @@ class TestRunner {
       const { stdout, stderr } = await execAsync(command, {
         timeout: 300000, // 5 minutes timeout
         cwd: process.cwd(),
-        env: { ...process.env }
+        env: { ...process.env },
+        maxBuffer: 1024 * 1024 * 10 // 10MB buffer
       });
 
       let results;
