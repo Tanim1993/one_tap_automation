@@ -87,9 +87,11 @@ export default function TestExecution() {
           } else {
             clearInterval(interval);
             setIsExecuting(false);
+            // Invalidate execution query to fetch latest results
+            queryClient.invalidateQueries({ queryKey: ['/api/user/projects', projectId, 'latest-execution'] });
             toast({
               title: "Test Execution Complete",
-              description: "All tests have finished running",
+              description: "All tests have finished running - check the results below",
             });
           }
         }, 3000);
@@ -241,8 +243,8 @@ export default function TestExecution() {
         )}
 
         {/* Enhanced Test Results Visualization */}
-        {(execution?.results || (currentExecution && !isExecuting)) && !showPreview && (
-          <div className="mt-8 space-y-6">
+        {((execution?.results && execution.status === 'completed') || (currentExecution && !isExecuting)) && !showPreview && (
+          <div className="mt-8 space-y-6" data-testid="test-results-section">
             {/* User-Friendly Summary */}
             <TestResultSummary 
               stats={{
@@ -269,7 +271,25 @@ export default function TestExecution() {
               </CardHeader>
               <CardContent className="space-y-4">
                 {/* Display actual results if available, otherwise show demo data */}
-                {((execution?.results as any)?.run?.executions?.length > 0) ? (
+                {(execution?.results && (execution.results as any)?.results?.length > 0) ? (
+                  (execution.results as any).results.map((result: any, index: number) => (
+                    <TestResultCard 
+                      key={index}
+                      index={index}
+                      result={{
+                        name: result.name || `Test ${index + 1}`,
+                        method: result.request?.method || 'GET',
+                        url: result.request?.url || 'N/A',
+                        status: result.status || 'unknown',
+                        responseTime: result.duration || 0,
+                        statusCode: result.response?.statusCode || 0,
+                        responseSize: `${result.response?.responseSize || 0}B`,
+                        assertions: result.assertions || [],
+                        error: result.error
+                      }}
+                    />
+                  ))
+                ) : ((execution?.results as any)?.run?.executions?.length > 0) ? (
                   (execution!.results as any).run.executions.map((exec: any, index: number) => (
                     <TestResultCard 
                       key={index}
@@ -326,12 +346,23 @@ export default function TestExecution() {
               <Button
                 variant="outline"
                 onClick={() => {
+                  setLocation(`/history/${projectId}`);
+                }}
+                data-testid="button-view-results"
+              >
+                <i className="fas fa-chart-line mr-2"></i>
+                View Results
+              </Button>
+              
+              <Button
+                variant="outline"
+                onClick={() => {
                   const results = execution?.results || { demo: true };
                   const blob = new Blob([JSON.stringify(results, null, 2)], { type: 'application/json' });
                   const url = URL.createObjectURL(blob);
                   const a = document.createElement('a');
                   a.href = url;
-                  a.download = `test-results-${project.name}-${new Date().toISOString().split('T')[0]}.json`;
+                  a.download = `test-results-${project?.name || 'project'}-${new Date().toISOString().split('T')[0]}.json`;
                   a.click();
                   URL.revokeObjectURL(url);
                   toast({
