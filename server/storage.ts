@@ -134,7 +134,7 @@ export class DatabaseStorage implements IStorage {
       if (!projectMap.has(projectId)) {
         projectMap.set(projectId, {
           ...row.project,
-          createdBy: row.creator as User,
+          createdBy: row.creator!,
           assignments: [],
           lastExecution: (row.lastExecution as any) || undefined,
         });
