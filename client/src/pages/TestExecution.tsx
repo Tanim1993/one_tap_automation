@@ -290,7 +290,7 @@ export default function TestExecution() {
 
             {viewMode === 'business' ? (
               <BusinessModeView 
-                results={((execution as any)?.results || []).map((result: any) => ({
+                results={((execution as any)?.results?.tests || []).map((result: any) => ({
                   name: result.name,
                   status: result.status,
                   pmTest: result.pmTest || 'Test completed',
@@ -298,11 +298,11 @@ export default function TestExecution() {
                   message: result.error || 'Test executed successfully'
                 }))}
                 stats={{
-                  total: ((execution as any)?.results || []).length,
-                  passed: ((execution as any)?.results || []).filter((r: any) => r.status === 'passed').length,
-                  failed: ((execution as any)?.results || []).filter((r: any) => r.status === 'failed').length,
-                  duration: (execution as any)?.duration || 0,
-                  avgResponseTime: ((execution as any)?.results || []).reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / Math.max(((execution as any)?.results || []).length, 1)
+                  total: ((execution as any)?.results?.tests || []).length,
+                  passed: ((execution as any)?.results?.tests || []).filter((r: any) => r.status === 'passed').length,
+                  failed: ((execution as any)?.results?.tests || []).filter((r: any) => r.status === 'failed').length,
+                  duration: (execution as any)?.results?.duration || 0,
+                  avgResponseTime: ((execution as any)?.results?.tests || []).reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / Math.max(((execution as any)?.results?.tests || []).length, 1)
                 }}
               />
             ) : (
@@ -310,11 +310,11 @@ export default function TestExecution() {
                 {/* Test Result Summary */}
                 <TestResultSummary 
                   stats={{
-                    total: ((execution as any)?.results || []).length,
-                    passed: ((execution as any)?.results || []).filter((r: any) => r.status === 'passed').length,
-                    failed: ((execution as any)?.results || []).filter((r: any) => r.status === 'failed').length,
-                    duration: (execution as any)?.duration || 0,
-                    avgResponseTime: ((execution as any)?.results || []).reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / Math.max(((execution as any)?.results || []).length, 1)
+                    total: ((execution as any)?.results?.tests || []).length,
+                    passed: ((execution as any)?.results?.tests || []).filter((r: any) => r.status === 'passed').length,
+                    failed: ((execution as any)?.results?.tests || []).filter((r: any) => r.status === 'failed').length,
+                    duration: (execution as any)?.results?.duration || 0,
+                    avgResponseTime: ((execution as any)?.results?.tests || []).reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / Math.max(((execution as any)?.results?.tests || []).length, 1)
                   }}
                   status={(execution as any)?.status || "completed"}
                 />
@@ -331,7 +331,7 @@ export default function TestExecution() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    {((execution as any)?.results || []).map((result: any, index: number) => (
+                    {((execution as any)?.results?.tests || []).map((result: any, index: number) => (
                       <ApiDetailView
                         key={index}
                         index={index}
