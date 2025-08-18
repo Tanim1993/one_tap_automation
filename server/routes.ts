@@ -403,6 +403,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get latest execution for a project
+  app.get('/api/user/projects/:projectId/latest-execution', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const projectId = req.params.projectId;
+
+      // Verify user has access to project
+      const userProjects = await storage.getUserProjects(userId);
+      const project = userProjects.find(p => p.id === projectId);
+      
+      if (!project) {
+        return res.status(404).json({ message: 'Project not found' });
+      }
+
+      const latestExecution = await storage.getLatestTestExecution(projectId);
+      
+      if (!latestExecution) {
+        return res.status(404).json({ message: 'No execution found' });
+      }
+
+      res.json(latestExecution);
+    } catch (error) {
+      console.error('Error fetching latest execution:', error);
+      res.status(500).json({ message: 'Failed to fetch latest execution' });
+    }
+  });
+
   app.get('/api/user/executions/:id', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;

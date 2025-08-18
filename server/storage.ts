@@ -287,6 +287,16 @@ export class DatabaseStorage implements IStorage {
     return execution;
   }
 
+  async getLatestTestExecution(projectId: string): Promise<TestExecution | undefined> {
+    const [execution] = await db
+      .select()
+      .from(testExecutions)
+      .where(eq(testExecutions.projectId, projectId))
+      .orderBy(desc(testExecutions.startedAt))
+      .limit(1);
+    return execution;
+  }
+
   async updateTestExecution(id: string, executionData: Partial<InsertTestExecution>): Promise<TestExecution> {
     const [execution] = await db
       .update(testExecutions)

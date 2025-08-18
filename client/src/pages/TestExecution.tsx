@@ -45,6 +45,9 @@ export default function TestExecution() {
     enabled: !!projectId,
   });
 
+  // Debug log to check execution data
+  console.log('Execution data:', execution);
+
   // Execute test mutation
   const executeMutation = useMutation({
     mutationFn: async () => {
@@ -287,19 +290,19 @@ export default function TestExecution() {
 
             {viewMode === 'business' ? (
               <BusinessModeView 
-                results={execution?.results?.map(result => ({
+                results={((execution as any)?.results || []).map((result: any) => ({
                   name: result.name,
                   status: result.status,
                   pmTest: result.pmTest || 'Test completed',
                   pmResult: result.pmResult || (result.status === 'passed' ? 'Success' : 'Failed'),
                   message: result.error || 'Test executed successfully'
-                })) || []}
+                }))}
                 stats={{
-                  total: execution?.results?.length || 0,
-                  passed: execution?.results?.filter(r => r.status === 'passed').length || 0,
-                  failed: execution?.results?.filter(r => r.status === 'failed').length || 0,
-                  duration: execution?.duration || 0,
-                  avgResponseTime: execution?.results?.reduce((sum, r) => sum + (r.duration || 0), 0) / (execution?.results?.length || 1) || 0
+                  total: ((execution as any)?.results || []).length,
+                  passed: ((execution as any)?.results || []).filter((r: any) => r.status === 'passed').length,
+                  failed: ((execution as any)?.results || []).filter((r: any) => r.status === 'failed').length,
+                  duration: (execution as any)?.duration || 0,
+                  avgResponseTime: ((execution as any)?.results || []).reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / Math.max(((execution as any)?.results || []).length, 1)
                 }}
               />
             ) : (
@@ -307,13 +310,13 @@ export default function TestExecution() {
                 {/* Test Result Summary */}
                 <TestResultSummary 
                   stats={{
-                    total: execution?.results?.length || 0,
-                    passed: execution?.results?.filter(r => r.status === 'passed').length || 0,
-                    failed: execution?.results?.filter(r => r.status === 'failed').length || 0,
-                    duration: execution?.duration || 0,
-                    avgResponseTime: execution?.results?.reduce((sum, r) => sum + (r.duration || 0), 0) / (execution?.results?.length || 1) || 0
+                    total: ((execution as any)?.results || []).length,
+                    passed: ((execution as any)?.results || []).filter((r: any) => r.status === 'passed').length,
+                    failed: ((execution as any)?.results || []).filter((r: any) => r.status === 'failed').length,
+                    duration: (execution as any)?.duration || 0,
+                    avgResponseTime: ((execution as any)?.results || []).reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / Math.max(((execution as any)?.results || []).length, 1)
                   }}
-                  status={execution?.status || "completed"}
+                  status={(execution as any)?.status || "completed"}
                 />
 
                 {/* Individual Test Results with API Detail Views */}
@@ -328,17 +331,25 @@ export default function TestExecution() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    {(execution?.results || []).map((result, index) => (
+                    {((execution as any)?.results || []).map((result: any, index: number) => (
                       <ApiDetailView
                         key={index}
-                        testResult={{
+                        index={index}
+                        result={{
                           name: result.name,
+                          method: result.request?.method || 'GET',
+                          url: result.request?.url || result.url || '',
                           status: result.status,
-                          duration: result.duration || 0,
-                          tests: result.assertions?.map(assertion => ({
+                          responseTime: result.duration || 0,
+                          statusCode: result.response?.statusCode || result.statusCode || 0,
+                          responseSize: result.response?.size || '0KB',
+                          assertions: result.assertions?.map((assertion: any) => ({
                             name: assertion.name || 'Test assertion',
                             passed: assertion.passed || false
-                          })) || [],
+                          })) || [
+                            { name: 'Status code is valid', passed: result.status === 'passed' },
+                            { name: 'Response time acceptable', passed: (result.duration || 0) < 500 }
+                          ],
                           error: result.error,
                           request: {
                             method: result.request?.method || 'GET',
