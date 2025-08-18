@@ -11,6 +11,7 @@ import Dashboard from "@/pages/Dashboard";
 import TestExecution from "@/pages/TestExecution";
 import TestHistory from "@/pages/TestHistory";
 import TestToolsIntegration from "@/pages/TestToolsIntegration";
+import AllHistory from "@/pages/AllHistory";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -41,6 +42,7 @@ function Router() {
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/test/:projectId" component={TestExecution} />
           <Route path="/history/:projectId" component={TestHistory} />
+          <Route path="/history" component={AllHistory} />
           <Route path="/tools" component={TestToolsIntegration} />
         </>
       )}

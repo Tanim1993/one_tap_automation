@@ -209,19 +209,36 @@ export function TestPreview({ projectName, testingTool, collection, onRunTests, 
                 </div>
               </div>
 
-              <Button
-                onClick={() => onRunTests({
-                  iterations: 1,
-                  delay: 0,
-                  selectedTests: testItems.map((_, index) => index).filter(index => testItems[index].selected)
-                })}
-                disabled={selectedCount === 0}
-                className="w-full"
-                size="lg"
-              >
-                <i className="fas fa-play mr-2"></i>
-                Run {selectedCount} Selected Test{selectedCount !== 1 ? 's' : ''}
-              </Button>
+              {/* Enhanced Enter Button - Right Middle Position */}
+              <div className="relative mt-6">
+                <div className="flex justify-end">
+                  <div className="bg-white rounded-2xl shadow-2xl border-2 border-blue-100 p-3">
+                    <Button
+                      onClick={() => onRunTests({
+                        iterations: 1,
+                        delay: 0,
+                        selectedTests: testItems.map((_, index) => index).filter(index => testItems[index].selected)
+                      })}
+                      disabled={selectedCount === 0}
+                      className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white px-8 py-4 rounded-xl text-lg font-semibold shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 min-w-[150px]"
+                      size="lg"
+                      data-testid="button-enter-tests"
+                    >
+                      <div className="flex items-center space-x-3">
+                        <div className="bg-white/20 rounded-full p-2">
+                          <i className="fas fa-play text-lg"></i>
+                        </div>
+                        <div className="text-left">
+                          <div className="font-bold">Enter</div>
+                          <div className="text-xs opacity-90">
+                            {selectedCount} test{selectedCount !== 1 ? 's' : ''}
+                          </div>
+                        </div>
+                      </div>
+                    </Button>
+                  </div>
+                </div>
+              </div>
             </div>
           </>
         )}

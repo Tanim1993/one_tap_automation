@@ -14,6 +14,9 @@ import { TestResultCard } from "@/components/test-results/TestResultCard";
 import { TestPreview } from "@/components/test-execution/TestPreview";
 import { LiveTestRunner } from "@/components/test-execution/LiveTestRunner";
 import { LoadingStates } from "@/components/test-execution/LoadingStates";
+import { ApiDetailView } from "@/components/test-results/ApiDetailView";
+import { ViewModeSelector } from "@/components/test-results/ViewModeSelector";
+import { BusinessModeView } from "@/components/test-results/BusinessModeView";
 
 export default function TestExecution() {
   const { projectId } = useParams();
@@ -25,6 +28,7 @@ export default function TestExecution() {
   const [showPreview, setShowPreview] = useState(true);
   const [liveTests, setLiveTests] = useState<any[]>([]);
   const [currentTestIndex, setCurrentTestIndex] = useState(0);
+  const [viewMode, setViewMode] = useState<'developer' | 'business'>('developer');
 
   // Fetch project details
   const { data: project, isLoading: projectLoading } = useQuery({
@@ -180,6 +184,14 @@ export default function TestExecution() {
                 <i className={`fas ${project?.testingTool === 'postman' ? 'fa-file-alt' : 'fa-code'} mr-2`}></i>
                 {project?.testingTool || 'Unknown'}
               </Badge>
+              <Button 
+                variant="outline" 
+                size="sm"
+                data-testid="button-environment"
+              >
+                <i className="fas fa-cog mr-2"></i>
+                Environment
+              </Button>
             </div>
           </div>
         </div>

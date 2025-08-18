@@ -3,12 +3,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
 import UserProjectCard from "@/components/user/UserProjectCard";
 import type { UserProject } from "@shared/schema";
 
 export default function UserDashboard() {
   const { user, isLoading: authLoading, isAuthenticated } = useAuth();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -143,6 +146,15 @@ export default function UserDashboard() {
               My Projects
             </h2>
             <div className="flex items-center space-x-2">
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => setLocation('/history')}
+                data-testid="button-history"
+              >
+                <i className="fas fa-history mr-2"></i>
+                History
+              </Button>
               <button 
                 className="p-2 text-gray-400 hover:text-gray-600"
                 data-testid="button-refresh-projects"

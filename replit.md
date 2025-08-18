@@ -10,6 +10,18 @@ The application serves as a bridge between technical test configuration and busi
 
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes (August 18, 2025)
+
+✓ Added History button under Projects section in UserDashboard
+✓ Redesigned Enter button with right middle positioning and elegant design
+✓ Implemented Postman-like API detail view with click-to-expand functionality
+✓ Added Environment button after Postman tag in upper right area
+✓ Created dual view modes: Developer Mode (technical details) vs Business Mode (simplified PM test results)
+✓ Enhanced overall design with modern UI components and better visual hierarchy
+✓ Added comprehensive API detail dialogs with tabs for Request, Response, Headers, Tests, and Timeline
+✓ Implemented view mode selector allowing users to switch between technical and business views
+✓ Added business-friendly test result summaries focusing on PM test outcomes
+
 ## System Architecture
 
 ### Frontend Architecture
@@ -19,6 +31,7 @@ Preferred communication style: Simple, everyday language.
 - **State Management**: TanStack React Query for server state management
 - **Routing**: Wouter for lightweight client-side routing
 - **Form Handling**: React Hook Form with Zod validation
+- **UI Enhancements**: Dual view modes (Developer/Business), Postman-like API detail views, redesigned Enter button with gradient styling, comprehensive test result visualization
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js framework
