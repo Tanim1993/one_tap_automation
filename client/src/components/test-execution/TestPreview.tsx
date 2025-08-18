@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,29 +27,46 @@ interface RunConfig {
 }
 
 export function TestPreview({ projectName, testingTool, collection, onRunTests, onToggleTest }: TestPreviewProps) {
-  const testItems: TestItem[] = [];
-  
-  // Parse collection to extract test items
-  if (collection?.item) {
-    const parseItems = (items: any[], folder = "") => {
-      items.forEach((item, index) => {
-        if (item.item) {
-          // It's a folder
-          parseItems(item.item, item.name);
-        } else {
-          // It's a request
-          testItems.push({
-            name: item.name || `Test ${index + 1}`,
-            method: item.request?.method || 'GET',
-            url: item.request?.url?.raw || item.request?.url || '',
-            folder: folder || undefined,
-            selected: true
-          });
-        }
-      });
-    };
-    parseItems(collection.item);
-  }
+  const [tests, setTests] = useState<TestItem[]>(() => {
+    const testItems: TestItem[] = [];
+    
+    // Parse collection to extract test items
+    if (collection?.item) {
+      const parseItems = (items: any[], folder = "") => {
+        items.forEach((item, index) => {
+          if (item.item) {
+            // It's a folder
+            parseItems(item.item, item.name);
+          } else {
+            // It's a request
+            testItems.push({
+              name: item.name || `Test ${index + 1}`,
+              method: item.request?.method || 'GET',
+              url: item.request?.url?.raw || item.request?.url || '',
+              folder: folder || undefined,
+              selected: true
+            });
+          }
+        });
+      };
+      parseItems(collection.item);
+    }
+    return testItems;
+  });
+
+  const handleSelectAll = () => {
+    setTests(prev => prev.map(test => ({ ...test, selected: true })));
+  };
+
+  const handleDeselectAll = () => {
+    setTests(prev => prev.map(test => ({ ...test, selected: false })));
+  };
+
+  const handleToggleTest = (index: number) => {
+    setTests(prev => prev.map((test, i) => 
+      i === index ? { ...test, selected: !test.selected } : test
+    ));
+  };
 
   const getMethodColor = (method: string) => {
     switch (method.toUpperCase()) {
@@ -61,7 +79,7 @@ export function TestPreview({ projectName, testingTool, collection, onRunTests, 
     }
   };
 
-  const selectedCount = testItems.filter(item => item.selected).length;
+  const selectedCount = tests.filter(item => item.selected).length;
 
   return (
     <Card>
@@ -76,24 +94,31 @@ export function TestPreview({ projectName, testingTool, collection, onRunTests, 
           </p>
           <div className="flex items-center space-x-4">
             <span className="text-sm text-gray-600">
-              {selectedCount} of {testItems.length} tests selected
+              {selectedCount} of {tests.length} tests selected
             </span>
             <div className="flex space-x-2">
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => testItems.forEach((_, index) => onToggleTest(index))}
+                onClick={handleSelectAll}
+                disabled={selectedCount === tests.length}
+                data-testid="button-select-all"
               >
                 Select All
               </Button>
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => testItems.forEach((_, index) => onToggleTest(index))}
+                onClick={handleDeselectAll}
+                disabled={selectedCount === 0}
+                data-testid="button-deselect-all"
               >
                 Deselect All
               </Button>
             </div>
+            <Badge variant="outline" className="capitalize">
+              {testingTool}
+            </Badge>
           </div>
         </div>
       </CardHeader>
@@ -107,7 +132,7 @@ export function TestPreview({ projectName, testingTool, collection, onRunTests, 
             <div>
               <h3 className="font-semibold text-blue-900">{collection?.info?.name || projectName}</h3>
               <p className="text-sm text-blue-700">
-                {collection?.info?.description || `${testingTool} collection with ${testItems.length} tests`}
+                {collection?.info?.description || `${testingTool} collection with ${tests.length} tests`}
               </p>
             </div>
           </div>
@@ -115,7 +140,7 @@ export function TestPreview({ projectName, testingTool, collection, onRunTests, 
 
         {/* Test List */}
         <div className="space-y-3 max-h-96 overflow-y-auto">
-          {testItems.map((test, index) => (
+          {tests.map((test, index) => (
             <div
               key={index}
               className={`border rounded-lg p-4 transition-all cursor-pointer ${
@@ -123,125 +148,104 @@ export function TestPreview({ projectName, testingTool, collection, onRunTests, 
                   ? 'border-blue-200 bg-blue-50' 
                   : 'border-gray-200 bg-gray-50 opacity-60'
               }`}
-              onClick={() => onToggleTest(index)}
+              onClick={() => handleToggleTest(index)}
+              data-testid={`test-item-${index}`}
             >
               <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-3 flex-1">
-                  <div className="flex items-center space-x-2">
-                    <input
-                      type="checkbox"
-                      checked={test.selected}
-                      onChange={() => onToggleTest(index)}
-                      className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
-                    />
-                    <span className="text-lg font-bold text-gray-600">{index + 1}</span>
+                <div className="flex items-center space-x-3">
+                  <div className={`w-6 h-6 rounded border-2 flex items-center justify-center ${
+                    test.selected 
+                      ? 'bg-blue-500 border-blue-500' 
+                      : 'border-gray-300'
+                  }`}>
+                    {test.selected && (
+                      <i className="fas fa-check text-white text-xs"></i>
+                    )}
                   </div>
-                  
-                  <div className="flex items-center space-x-3">
-                    <span className={`px-2 py-1 rounded text-xs font-mono font-bold border ${getMethodColor(test.method)}`}>
-                      {test.method.toUpperCase()}
-                    </span>
-                    
-                    <div className="flex-1">
-                      <div className="font-medium text-gray-900">{test.name}</div>
+                  <div>
+                    <div className="flex items-center space-x-2">
+                      <Badge 
+                        variant="outline" 
+                        className={`text-xs font-mono ${getMethodColor(test.method)}`}
+                      >
+                        {test.method}
+                      </Badge>
+                      <span className="font-medium text-gray-900">{test.name}</span>
                       {test.folder && (
-                        <div className="text-xs text-gray-500 flex items-center space-x-1">
-                          <i className="fas fa-folder"></i>
-                          <span>{test.folder}</span>
-                        </div>
+                        <Badge variant="secondary" className="text-xs">
+                          {test.folder}
+                        </Badge>
                       )}
                     </div>
+                    {test.url && (
+                      <p className="text-sm text-gray-500 font-mono mt-1">{test.url}</p>
+                    )}
                   </div>
                 </div>
-                
-                {test.url && (
-                  <div className="text-xs text-gray-600 font-mono bg-gray-100 px-2 py-1 rounded max-w-sm truncate">
-                    {test.url}
-                  </div>
-                )}
+                <div className="text-xs text-gray-400">
+                  Click to {test.selected ? 'deselect' : 'select'}
+                </div>
               </div>
             </div>
           ))}
         </div>
 
-        {testItems.length === 0 && (
+        {tests.length === 0 && (
           <div className="text-center py-8 text-gray-500">
-            <i className="fas fa-file-alt text-4xl mb-4"></i>
-            <p>No tests found in collection</p>
-            <p className="text-sm">Make sure your collection file contains valid test requests</p>
+            <i className="fas fa-flask text-2xl mb-2"></i>
+            <p>No tests found in this collection</p>
           </div>
         )}
 
-        {/* Run Configuration */}
-        {testItems.length > 0 && (
-          <>
-            <Separator className="my-6" />
-            <div className="space-y-4">
-              <h4 className="font-semibold text-gray-900">Run Configuration</h4>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Iterations
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="10"
-                    defaultValue="1"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                  <p className="text-xs text-gray-500 mt-1">Number of times to run the collection</p>
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Delay (ms)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="5000"
-                    defaultValue="0"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                  <p className="text-xs text-gray-500 mt-1">Delay between requests</p>
-                </div>
-              </div>
+        <Separator className="my-6" />
 
-              {/* Enhanced Enter Button - Right Middle Position */}
-              <div className="relative mt-6">
-                <div className="flex justify-end">
-                  <div className="bg-white rounded-2xl shadow-2xl border-2 border-blue-100 p-3">
-                    <Button
-                      onClick={() => onRunTests({
-                        iterations: 1,
-                        delay: 0,
-                        selectedTests: testItems.map((_, index) => index).filter(index => testItems[index].selected)
-                      })}
-                      disabled={selectedCount === 0}
-                      className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white px-8 py-4 rounded-xl text-lg font-semibold shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 min-w-[150px]"
-                      size="lg"
-                      data-testid="button-enter-tests"
-                    >
-                      <div className="flex items-center space-x-3">
-                        <div className="bg-white/20 rounded-full p-2">
-                          <i className="fas fa-play text-lg"></i>
-                        </div>
-                        <div className="text-left">
-                          <div className="font-bold">Enter</div>
-                          <div className="text-xs opacity-90">
-                            {selectedCount} test{selectedCount !== 1 ? 's' : ''}
-                          </div>
-                        </div>
-                      </div>
-                    </Button>
-                  </div>
-                </div>
-              </div>
+        {/* Run Configuration */}
+        <div className="space-y-4">
+          <h4 className="font-medium text-gray-900">Run Configuration</h4>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Iterations
+              </label>
+              <select className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm">
+                <option value="1">1 iteration</option>
+                <option value="3">3 iterations</option>
+                <option value="5">5 iterations</option>
+                <option value="10">10 iterations</option>
+              </select>
             </div>
-          </>
-        )}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Delay between requests
+              </label>
+              <select className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm">
+                <option value="0">No delay</option>
+                <option value="100">100ms</option>
+                <option value="500">500ms</option>
+                <option value="1000">1 second</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <Separator className="my-6" />
+
+        {/* Run Button */}
+        <div className="flex justify-center">
+          <Button
+            onClick={() => onRunTests({
+              iterations: 1,
+              delay: 0,
+              selectedTests: tests.map((_, index) => index).filter(index => tests[index].selected)
+            })}
+            disabled={selectedCount === 0}
+            className="w-64 h-12 text-lg font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white border-0 shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
+            data-testid="button-run-tests"
+          >
+            <i className="fas fa-play mr-3"></i>
+            Run {selectedCount} Test{selectedCount !== 1 ? 's' : ''}
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );

@@ -268,7 +268,7 @@ export default function TestExecution() {
         )}
 
         {/* Results Section with View Mode Selector */}
-        {!showPreview && !isExecuting && (execution || currentExecution) && (
+        {!showPreview && !isExecuting && (
           <div className="space-y-6">
             {/* View Mode Selector */}
             <ViewModeSelector 
