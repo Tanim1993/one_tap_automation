@@ -3,6 +3,8 @@ import {
   projects,
   projectAssignments,
   testExecutions,
+  dashboardWidgets,
+  exportHistory,
   type User,
   type UpsertUser,
   type Project,
@@ -13,6 +15,10 @@ import {
   type InsertTestExecution,
   type ProjectWithAssignments,
   type UserProject,
+  type DashboardWidget,
+  type InsertDashboardWidget,
+  type ExportHistory,
+  type InsertExportHistory,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, count, and, sql } from "drizzle-orm";
@@ -55,6 +61,19 @@ export interface IStorage {
     successRate: number;
     failures: number;
   }>;
+
+  // Dashboard widget operations
+  createDashboardWidget(widget: InsertDashboardWidget): Promise<DashboardWidget>;
+  updateDashboardWidget(id: string, widget: Partial<InsertDashboardWidget>): Promise<DashboardWidget>;
+  deleteDashboardWidget(id: string): Promise<void>;
+  getDashboardWidgets(userId: string): Promise<DashboardWidget[]>;
+
+  // Export operations
+  createExportHistory(exportData: InsertExportHistory): Promise<ExportHistory>;
+  getExportHistory(userId: string): Promise<ExportHistory[]>;
+  
+  // Enhanced test execution with metadata
+  getLatestExecution(projectId: string): Promise<TestExecution | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -387,6 +406,59 @@ export class DatabaseStorage implements IStorage {
       successRate: Math.round(successRate * 10) / 10,
       failures: failedTests.count,
     };
+  }
+
+  // Dashboard widget operations
+  async createDashboardWidget(widget: InsertDashboardWidget): Promise<DashboardWidget> {
+    const [created] = await db.insert(dashboardWidgets).values(widget).returning();
+    return created;
+  }
+
+  async updateDashboardWidget(id: string, widget: Partial<InsertDashboardWidget>): Promise<DashboardWidget> {
+    const [updated] = await db
+      .update(dashboardWidgets)
+      .set({ ...widget, updatedAt: new Date() })
+      .where(eq(dashboardWidgets.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteDashboardWidget(id: string): Promise<void> {
+    await db.delete(dashboardWidgets).where(eq(dashboardWidgets.id, id));
+  }
+
+  async getDashboardWidgets(userId: string): Promise<DashboardWidget[]> {
+    return await db
+      .select()
+      .from(dashboardWidgets)
+      .where(and(eq(dashboardWidgets.userId, userId), eq(dashboardWidgets.isVisible, true)))
+      .orderBy(dashboardWidgets.createdAt);
+  }
+
+  // Export operations
+  async createExportHistory(exportData: InsertExportHistory): Promise<ExportHistory> {
+    const [created] = await db.insert(exportHistory).values(exportData).returning();
+    return created;
+  }
+
+  async getExportHistory(userId: string): Promise<ExportHistory[]> {
+    return await db
+      .select()
+      .from(exportHistory)
+      .where(eq(exportHistory.userId, userId))
+      .orderBy(desc(exportHistory.createdAt))
+      .limit(50);
+  }
+
+  // Enhanced test execution with metadata
+  async getLatestExecution(projectId: string): Promise<TestExecution | undefined> {
+    const [execution] = await db
+      .select()
+      .from(testExecutions)
+      .where(eq(testExecutions.projectId, projectId))
+      .orderBy(desc(testExecutions.startedAt))
+      .limit(1);
+    return execution;
   }
 }
 

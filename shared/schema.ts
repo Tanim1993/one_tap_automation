@@ -41,7 +41,10 @@ export const users = pgTable("users", {
 export const projectStatusEnum = pgEnum('project_status', ['active', 'inactive', 'draft']);
 
 // Testing tool enum
-export const testingToolEnum = pgEnum('testing_tool', ['postman', 'playwright', 'selenium']);
+export const testingToolEnum = pgEnum('testing_tool', ['postman', 'playwright', 'selenium', 'cypress', 'jest', 'mocha', 'k6']);
+
+// Export format enum
+export const exportFormatEnum = pgEnum('export_format', ['json', 'xml', 'csv', 'pdf', 'html']);
 
 // Projects table
 export const projects = pgTable("projects", {
@@ -79,6 +82,32 @@ export const testExecutions = pgTable("test_executions", {
   startedAt: timestamp("started_at").defaultNow(),
   completedAt: timestamp("completed_at"),
   errorMessage: text("error_message"),
+  metadata: jsonb("metadata"), // Additional execution metadata
+});
+
+// Dashboard widgets table for customizable insights
+export const dashboardWidgets = pgTable("dashboard_widgets", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  type: varchar("type").notNull(), // 'chart', 'metric', 'timeline', 'summary'
+  title: varchar("title").notNull(),
+  config: jsonb("config").notNull(), // Widget configuration
+  position: jsonb("position").notNull(), // { x, y, width, height }
+  isVisible: boolean("is_visible").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Export history table for tracking export requests
+export const exportHistory = pgTable("export_history", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  executionId: varchar("execution_id").references(() => testExecutions.id),
+  format: exportFormatEnum("format").notNull(),
+  fileName: varchar("file_name").notNull(),
+  filePath: varchar("file_path"), // For large files stored on disk
+  metadata: jsonb("metadata"), // Export settings and filters
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 // Relations
@@ -86,6 +115,8 @@ export const usersRelations = relations(users, ({ many }) => ({
   createdProjects: many(projects),
   projectAssignments: many(projectAssignments),
   testExecutions: many(testExecutions),
+  dashboardWidgets: many(dashboardWidgets),
+  exportHistory: many(exportHistory),
 }));
 
 export const projectsRelations = relations(projects, ({ one, many }) => ({
@@ -99,9 +130,19 @@ export const projectAssignmentsRelations = relations(projectAssignments, ({ one 
   user: one(users, { fields: [projectAssignments.userId], references: [users.id] }),
 }));
 
-export const testExecutionsRelations = relations(testExecutions, ({ one }) => ({
+export const testExecutionsRelations = relations(testExecutions, ({ one, many }) => ({
   project: one(projects, { fields: [testExecutions.projectId], references: [projects.id] }),
   user: one(users, { fields: [testExecutions.userId], references: [users.id] }),
+  exports: many(exportHistory),
+}));
+
+export const dashboardWidgetsRelations = relations(dashboardWidgets, ({ one }) => ({
+  user: one(users, { fields: [dashboardWidgets.userId], references: [users.id] }),
+}));
+
+export const exportHistoryRelations = relations(exportHistory, ({ one }) => ({
+  user: one(users, { fields: [exportHistory.userId], references: [users.id] }),
+  execution: one(testExecutions, { fields: [exportHistory.executionId], references: [testExecutions.id] }),
 }));
 
 // Schema types
@@ -145,3 +186,19 @@ export type UserProject = Project & {
   lastExecution?: TestExecution;
   executionCount: number;
 };
+
+// New schema types for features
+export const insertDashboardWidgetSchema = createInsertSchema(dashboardWidgets).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type InsertDashboardWidget = z.infer<typeof insertDashboardWidgetSchema>;
+export type DashboardWidget = typeof dashboardWidgets.$inferSelect;
+
+export const insertExportHistorySchema = createInsertSchema(exportHistory).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertExportHistory = z.infer<typeof insertExportHistorySchema>;
+export type ExportHistory = typeof exportHistory.$inferSelect;

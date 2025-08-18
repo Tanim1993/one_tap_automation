@@ -3,8 +3,11 @@ import { createServer, type Server } from "http";
 import multer from "multer";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { insertProjectSchema, insertProjectAssignmentSchema, insertTestExecutionSchema } from "@shared/schema";
+import { insertProjectSchema, insertProjectAssignmentSchema, insertTestExecutionSchema, insertDashboardWidgetSchema, insertExportHistorySchema } from "@shared/schema";
 import { testRunner } from "./services/testRunner";
+import { testToolIntegrationService } from "./services/testToolIntegrations";
+import { exportService } from "./services/exportService";
+import fs from "fs";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -419,6 +422,369 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Feature 1: Test Tool Integrations API
+  app.get('/api/test-tools', async (req, res) => {
+    try {
+      const tools = testToolIntegrationService.getAvailableTools().map(tool => ({
+        id: tool,
+        config: testToolIntegrationService.getToolConfig(tool)
+      }));
+      res.json(tools);
+    } catch (error) {
+      console.error('Error fetching test tools:', error);
+      res.status(500).json({ message: 'Failed to fetch test tools' });
+    }
+  });
+
+  app.get('/api/test-tools/:toolId/config', async (req, res) => {
+    try {
+      const toolId = req.params.toolId;
+      const config = testToolIntegrationService.getToolConfig(toolId);
+      
+      if (!config) {
+        return res.status(404).json({ message: 'Test tool not found' });
+      }
+      
+      res.json(config);
+    } catch (error) {
+      console.error('Error fetching tool config:', error);
+      res.status(500).json({ message: 'Failed to fetch tool configuration' });
+    }
+  });
+
+  app.post('/api/test-tools/:toolId/execute', isAuthenticated, async (req, res) => {
+    try {
+      const toolId = req.params.toolId;
+      const { config, files } = req.body;
+      
+      if (!config || !files) {
+        return res.status(400).json({ message: 'Config and files are required' });
+      }
+      
+      const results = await testToolIntegrationService.executeTest(toolId, config, files);
+      res.json({ results });
+    } catch (error) {
+      console.error('Error executing test tool:', error);
+      res.status(500).json({ message: 'Failed to execute test tool' });
+    }
+  });
+
+  // Feature 2: Enhanced Loading States API
+  app.get('/api/user/executions/:id/status', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const executionId = req.params.id;
+
+      const executions = await storage.getUserTestExecutions(userId);
+      const execution = executions.find(e => e.id === executionId);
+
+      if (!execution) {
+        return res.status(404).json({ message: 'Execution not found' });
+      }
+
+      // Enhanced status with loading stage information
+      const enhancedStatus = {
+        ...execution,
+        stage: execution.status === 'pending' ? 'initializing' : 
+               execution.status === 'running' ? 'running' :
+               execution.status === 'completed' ? 'completed' : 'failed',
+        progress: execution.status === 'completed' ? 100 :
+                 execution.status === 'running' ? Math.min(90, Date.now() % 90) :
+                 execution.status === 'failed' ? 0 : 10,
+        currentStep: execution.status === 'running' ? 'Executing test collection...' : 
+                    execution.status === 'pending' ? 'Preparing test environment...' : null
+      };
+
+      res.json(enhancedStatus);
+    } catch (error) {
+      console.error('Error fetching execution status:', error);
+      res.status(500).json({ message: 'Failed to fetch execution status' });
+    }
+  });
+
+  // Feature 3: Customizable Dashboard API
+  app.get('/api/user/dashboard/widgets', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const widgets = await storage.getDashboardWidgets(userId);
+      res.json(widgets);
+    } catch (error) {
+      console.error('Error fetching dashboard widgets:', error);
+      res.status(500).json({ message: 'Failed to fetch dashboard widgets' });
+    }
+  });
+
+  app.post('/api/user/dashboard/widgets', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const widgetData = insertDashboardWidgetSchema.parse({
+        ...req.body,
+        userId
+      });
+
+      const widget = await storage.createDashboardWidget(widgetData);
+      res.json(widget);
+    } catch (error) {
+      console.error('Error creating dashboard widget:', error);
+      res.status(500).json({ message: 'Failed to create dashboard widget' });
+    }
+  });
+
+  app.put('/api/user/dashboard/widgets/:id', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const widgetId = req.params.id;
+      
+      // Verify widget belongs to user
+      const widgets = await storage.getDashboardWidgets(userId);
+      const existingWidget = widgets.find(w => w.id === widgetId);
+      
+      if (!existingWidget) {
+        return res.status(404).json({ message: 'Widget not found' });
+      }
+
+      const updatedWidget = await storage.updateDashboardWidget(widgetId, req.body);
+      res.json(updatedWidget);
+    } catch (error) {
+      console.error('Error updating dashboard widget:', error);
+      res.status(500).json({ message: 'Failed to update dashboard widget' });
+    }
+  });
+
+  app.delete('/api/user/dashboard/widgets/:id', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const widgetId = req.params.id;
+      
+      // Verify widget belongs to user
+      const widgets = await storage.getDashboardWidgets(userId);
+      const existingWidget = widgets.find(w => w.id === widgetId);
+      
+      if (!existingWidget) {
+        return res.status(404).json({ message: 'Widget not found' });
+      }
+
+      await storage.deleteDashboardWidget(widgetId);
+      res.json({ message: 'Widget deleted successfully' });
+    } catch (error) {
+      console.error('Error deleting dashboard widget:', error);
+      res.status(500).json({ message: 'Failed to delete dashboard widget' });
+    }
+  });
+
+  // Feature 4: Export Test Results API
+  app.post('/api/user/executions/:id/export', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const executionId = req.params.id;
+      const { format = 'json', includeMetadata = true, filters = {} } = req.body;
+
+      // Verify execution belongs to user
+      const executions = await storage.getUserTestExecutions(userId);
+      const execution = executions.find(e => e.id === executionId);
+
+      if (!execution) {
+        return res.status(404).json({ message: 'Execution not found' });
+      }
+
+      if (!execution.results) {
+        return res.status(400).json({ message: 'No results available for export' });
+      }
+
+      const exportOptions = {
+        format,
+        includeMetadata,
+        filters
+      };
+
+      const exportResult = await exportService.exportTestResults(execution, exportOptions);
+      
+      // Save export history
+      await storage.createExportHistory({
+        userId,
+        executionId,
+        format: format as any,
+        fileName: exportResult.fileName,
+        filePath: exportResult.filePath,
+        metadata: { options: exportOptions, fileSize: exportResult.fileSize }
+      });
+
+      res.json(exportResult);
+    } catch (error) {
+      console.error('Error exporting test results:', error);
+      res.status(500).json({ message: 'Failed to export test results' });
+    }
+  });
+
+  app.get('/api/user/exports', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const exports = await storage.getExportHistory(userId);
+      res.json(exports);
+    } catch (error) {
+      console.error('Error fetching export history:', error);
+      res.status(500).json({ message: 'Failed to fetch export history' });
+    }
+  });
+
+  app.get('/api/exports/:fileName', async (req, res) => {
+    try {
+      const fileName = req.params.fileName;
+      const file = await exportService.downloadFile(fileName);
+      
+      if (!file) {
+        return res.status(404).json({ message: 'File not found' });
+      }
+
+      res.setHeader('Content-Type', file.mimeType);
+      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+      
+      const fileStream = fs.createReadStream(file.filePath);
+      fileStream.pipe(res);
+    } catch (error) {
+      console.error('Error downloading export file:', error);
+      res.status(500).json({ message: 'Failed to download file' });
+    }
+  });
+
+  // Bulk export API for multiple executions
+  app.post('/api/user/export/bulk', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { executionIds, format = 'json', includeMetadata = true, filters = {} } = req.body;
+
+      if (!executionIds || !Array.isArray(executionIds)) {
+        return res.status(400).json({ message: 'executionIds array is required' });
+      }
+
+      // Get all executions for user
+      const allExecutions = await storage.getUserTestExecutions(userId);
+      const selectedExecutions = allExecutions.filter(e => executionIds.includes(e.id));
+
+      if (selectedExecutions.length === 0) {
+        return res.status(400).json({ message: 'No valid executions found' });
+      }
+
+      // Combine all execution data
+      const combinedData = {
+        executions: selectedExecutions,
+        summary: {
+          totalExecutions: selectedExecutions.length,
+          executionIds: executionIds,
+          exportedAt: new Date().toISOString()
+        }
+      };
+
+      const exportOptions = {
+        format,
+        includeMetadata,
+        filters
+      };
+
+      const exportResult = await exportService.exportTestResults(combinedData, exportOptions);
+      
+      // Save export history
+      await storage.createExportHistory({
+        userId,
+        executionId: null, // Bulk export
+        format: format as any,
+        fileName: exportResult.fileName,
+        filePath: exportResult.filePath,
+        metadata: { 
+          options: exportOptions, 
+          fileSize: exportResult.fileSize,
+          executionCount: selectedExecutions.length,
+          executionIds
+        }
+      });
+
+      res.json(exportResult);
+    } catch (error) {
+      console.error('Error performing bulk export:', error);
+      res.status(500).json({ message: 'Failed to perform bulk export' });
+    }
+  });
+
+  // Real-time dashboard data API
+  app.get('/api/user/dashboard/data', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      // Get recent executions
+      const executions = await storage.getUserTestExecutions(userId);
+      const recentExecutions = executions.slice(0, 10);
+      
+      // Calculate metrics
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      const todayExecutions = executions.filter(e => 
+        e.startedAt && new Date(e.startedAt) >= today
+      );
+      
+      const thisWeek = new Date();
+      thisWeek.setDate(thisWeek.getDate() - 7);
+      
+      const weeklyExecutions = executions.filter(e => 
+        e.startedAt && new Date(e.startedAt) >= thisWeek
+      );
+      
+      const passedTests = executions.filter(e => e.status === 'completed').length;
+      const failedTests = executions.filter(e => e.status === 'failed').length;
+      
+      const dashboardData = {
+        metrics: {
+          testsToday: todayExecutions.length,
+          testsThisWeek: weeklyExecutions.length,
+          totalTests: executions.length,
+          successRate: executions.length > 0 ? Math.round((passedTests / executions.length) * 100) : 0,
+          avgResponseTime: executions.length > 0 ? 
+            Math.round(executions.reduce((sum, e) => sum + (e.duration || 0), 0) / executions.length) : 0
+        },
+        recentActivity: recentExecutions.map(e => ({
+          id: e.id,
+          projectId: e.projectId,
+          status: e.status,
+          duration: e.duration,
+          startedAt: e.startedAt,
+          type: e.status === 'completed' ? 'success' : e.status === 'failed' ? 'error' : 'info'
+        })),
+        chartData: {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          datasets: [{
+            label: 'Test Executions',
+            data: this.getWeeklyExecutionCounts(executions),
+            backgroundColor: '#3B82F6'
+          }]
+        }
+      };
+      
+      res.json(dashboardData);
+    } catch (error) {
+      console.error('Error fetching dashboard data:', error);
+      res.status(500).json({ message: 'Failed to fetch dashboard data' });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
+}
+
+// Helper function for weekly execution counts
+function getWeeklyExecutionCounts(executions: any[]): number[] {
+  const counts = new Array(7).fill(0);
+  const today = new Date();
+  
+  executions.forEach(execution => {
+    if (execution.startedAt) {
+      const executionDate = new Date(execution.startedAt);
+      const daysDiff = Math.floor((today.getTime() - executionDate.getTime()) / (1000 * 60 * 60 * 24));
+      
+      if (daysDiff >= 0 && daysDiff < 7) {
+        counts[6 - daysDiff]++;
+      }
+    }
+  });
+  
+  return counts;
 }

@@ -7,8 +7,10 @@ import { useAuth } from "@/hooks/useAuth";
 import Landing from "@/pages/Landing";
 import AdminDashboard from "@/pages/AdminDashboard";
 import UserDashboard from "@/pages/UserDashboard";
+import Dashboard from "@/pages/Dashboard";
 import TestExecution from "@/pages/TestExecution";
 import TestHistory from "@/pages/TestHistory";
+import TestToolsIntegration from "@/pages/TestToolsIntegration";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -36,8 +38,10 @@ function Router() {
           <Route path="/" component={user?.role === 'admin' ? AdminDashboard : UserDashboard} />
           <Route path="/admin" component={AdminDashboard} />
           <Route path="/user" component={UserDashboard} />
+          <Route path="/dashboard" component={Dashboard} />
           <Route path="/test/:projectId" component={TestExecution} />
           <Route path="/history/:projectId" component={TestHistory} />
+          <Route path="/tools" component={TestToolsIntegration} />
         </>
       )}
       <Route component={NotFound} />

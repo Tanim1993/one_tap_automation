@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { TestResultCard } from "@/components/test-results/TestResultCard";
 import { TestResultSummary } from "@/components/test-results/TestResultSummary";
+import { ExportTestResults } from "@/components/export/ExportTestResults";
 import type { UserProject, TestExecution } from "@shared/schema";
 
 export default function TestHistory() {
@@ -82,6 +83,9 @@ export default function TestHistory() {
                 <i className={`fas ${project.testingTool === 'postman' ? 'fa-file-alt' : 'fa-code'} mr-2`}></i>
                 {project.testingTool}
               </Badge>
+              {execution && (
+                <ExportTestResults execution={execution} />
+              )}
             </div>
           </div>
         </div>

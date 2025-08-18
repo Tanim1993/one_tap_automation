@@ -13,6 +13,7 @@ import { TestResultSummary } from "@/components/test-results/TestResultSummary";
 import { TestResultCard } from "@/components/test-results/TestResultCard";
 import { TestPreview } from "@/components/test-execution/TestPreview";
 import { LiveTestRunner } from "@/components/test-execution/LiveTestRunner";
+import { LoadingStates } from "@/components/test-execution/LoadingStates";
 
 export default function TestExecution() {
   const { projectId } = useParams();
@@ -225,21 +226,30 @@ export default function TestExecution() {
           />
         )}
 
-        {/* Live Test Execution */}
+        {/* Live Test Execution with Enhanced Loading States */}
         {isExecuting && !showPreview && (
-          <LiveTestRunner
-            tests={liveTests}
-            currentTestIndex={currentTestIndex}
-            isRunning={isExecuting}
-            onStop={() => {
-              setIsExecuting(false);
-              setShowPreview(true);
-              toast({
-                title: "Test Execution Stopped",
-                description: "Test execution has been stopped",
-              });
-            }}
-          />
+          <div className="space-y-6">
+            <LoadingStates
+              stage="running"
+              progress={Math.min(95, (currentTestIndex / Math.max(liveTests.length, 1)) * 100)}
+              currentStep={liveTests.length > 0 ? `Executing test ${currentTestIndex + 1} of ${liveTests.length}: ${liveTests[currentTestIndex]?.name || 'Running test...'}` : 'Preparing test environment...'}
+              animated={true}
+            />
+            
+            <LiveTestRunner
+              tests={liveTests}
+              currentTestIndex={currentTestIndex}
+              isRunning={isExecuting}
+              onStop={() => {
+                setIsExecuting(false);
+                setShowPreview(true);
+                toast({
+                  title: "Test Execution Stopped",
+                  description: "Test execution has been stopped",
+                });
+              }}
+            />
+          </div>
         )}
 
         {/* Enhanced Test Results Visualization */}
