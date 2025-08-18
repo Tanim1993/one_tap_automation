@@ -18,6 +18,7 @@ import { LoadingStates } from "@/components/test-execution/LoadingStates";
 import { ApiDetailView } from "@/components/test-results/ApiDetailView";
 import { ViewModeSelector } from "@/components/test-results/ViewModeSelector";
 import { BusinessModeView } from "@/components/test-results/BusinessModeView";
+import { EnvironmentDialog } from "@/components/test-execution/EnvironmentDialog";
 
 export default function TestExecution() {
   const { projectId } = useParams();
@@ -209,15 +210,15 @@ export default function TestExecution() {
               setShowPreview(false);
               setIsExecuting(true);
               
-              // Initialize live tests based on collection
-              const testItems: any[] = [];
+              // Initialize live tests based on selected tests only
+              const allTestItems: any[] = [];
               if (project?.configuration?.item) {
                 const parseItems = (items: any[]) => {
                   items.forEach((item) => {
                     if (item.item) {
                       parseItems(item.item);
                     } else {
-                      testItems.push({
+                      allTestItems.push({
                         name: item.name || 'Unnamed Test',
                         method: item.request?.method || 'GET',
                         url: item.request?.url?.raw || item.request?.url || '',
@@ -229,7 +230,15 @@ export default function TestExecution() {
                 parseItems(project.configuration.item);
               }
               
-              setLiveTests(testItems);
+              // Filter to only selected tests
+              const selectedTests = config.selectedTests.map(index => allTestItems[index]).filter(Boolean);
+              setLiveTests(selectedTests);
+              
+              toast({
+                title: "Running Selected Tests",
+                description: `Executing ${selectedTests.length} selected test${selectedTests.length !== 1 ? 's' : ''}`,
+              });
+              
               executeMutation.mutate();
             }}
             onToggleTest={(index) => {
@@ -379,64 +388,11 @@ export default function TestExecution() {
         )}
 
         {/* Environment Dialog */}
-        <Dialog open={showEnvironmentDialog} onOpenChange={setShowEnvironmentDialog}>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle className="flex items-center space-x-2">
-                <i className="fas fa-cog text-blue-600"></i>
-                <span>Environment Configuration</span>
-              </DialogTitle>
-              <DialogDescription>
-                Manage environment variables and configuration settings for this test project
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <h4 className="font-medium text-gray-900 mb-2">Current Environment</h4>
-                  <div className="bg-gray-50 p-3 rounded-md">
-                    <div className="flex items-center space-x-2">
-                      <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                      <span className="font-medium">Development</span>
-                    </div>
-                    <p className="text-sm text-gray-600 mt-1">
-                      Using development API endpoints and test data
-                    </p>
-                  </div>
-                </div>
-                <div>
-                  <h4 className="font-medium text-gray-900 mb-2">Variables</h4>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Base URL:</span>
-                      <span className="font-mono">https://alpha-admin-api.telecash.finance</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">API Version:</span>
-                      <span className="font-mono">v1</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Timeout:</span>
-                      <span className="font-mono">30s</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              
-              <Separator />
-              
-              <div className="flex justify-end space-x-2">
-                <Button variant="outline" onClick={() => setShowEnvironmentDialog(false)}>
-                  Close
-                </Button>
-                <Button>
-                  <i className="fas fa-save mr-2"></i>
-                  Save Changes
-                </Button>
-              </div>
-            </div>
-          </DialogContent>
-        </Dialog>
+        <EnvironmentDialog 
+          isOpen={showEnvironmentDialog}
+          onClose={() => setShowEnvironmentDialog(false)}
+          project={project}
+        />
       </div>
     </div>
   );
