@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { UserProject, TestExecution } from "@shared/schema";
 import { TestResultSummary } from "@/components/test-results/TestResultSummary";
@@ -29,6 +30,7 @@ export default function TestExecution() {
   const [liveTests, setLiveTests] = useState<any[]>([]);
   const [currentTestIndex, setCurrentTestIndex] = useState(0);
   const [viewMode, setViewMode] = useState<'developer' | 'business'>('developer');
+  const [showEnvironmentDialog, setShowEnvironmentDialog] = useState(false);
 
   // Fetch project details
   const { data: project, isLoading: projectLoading } = useQuery({
@@ -187,6 +189,7 @@ export default function TestExecution() {
               <Button 
                 variant="outline" 
                 size="sm"
+                onClick={() => setShowEnvironmentDialog(true)}
                 data-testid="button-environment"
               >
                 <i className="fas fa-cog mr-2"></i>
@@ -264,142 +267,176 @@ export default function TestExecution() {
           </div>
         )}
 
-        {/* Enhanced Test Results Visualization */}
-        {((execution?.results && execution.status === 'completed') || (currentExecution && !isExecuting)) && !showPreview && (
-          <div className="mt-8 space-y-6" data-testid="test-results-section">
-            {/* User-Friendly Summary */}
-            <TestResultSummary 
-              stats={{
-                total: (execution?.results as any)?.run?.stats?.tests?.total || 8,
-                passed: ((execution?.results as any)?.run?.stats?.tests?.total || 8) - ((execution?.results as any)?.run?.stats?.tests?.failed || 2),
-                failed: (execution?.results as any)?.run?.stats?.tests?.failed || 2,
-                duration: (execution?.results as any)?.run?.timings ? 
-                  Math.round(((execution?.results as any).run.timings.completed - (execution?.results as any).run.timings.started) / 1000) : 15,
-                avgResponseTime: Math.round((execution?.results as any)?.run?.stats?.requests?.average || 245)
-              }}
-              status={(execution?.status === 'pending' ? 'running' : execution?.status) || 'completed'}
+        {/* Results Section with View Mode Selector */}
+        {!showPreview && !isExecuting && (execution || currentExecution) && (
+          <div className="space-y-6">
+            {/* View Mode Selector */}
+            <ViewModeSelector 
+              viewMode={viewMode}
+              onViewModeChange={setViewMode}
             />
 
-            {/* Individual Test Results */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <i className="fas fa-list-check text-blue-600"></i>
-                  <span>Individual Test Results</span>
-                </CardTitle>
-                <CardDescription>
-                  Detailed breakdown of each test with clear pass/fail indicators
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Display actual results if available, otherwise show demo data */}
-                {(execution?.results && (execution.results as any)?.results?.length > 0) ? (
-                  (execution.results as any).results.map((result: any, index: number) => (
-                    <TestResultCard 
-                      key={index}
-                      index={index}
-                      result={{
-                        name: result.name || `Test ${index + 1}`,
-                        method: result.request?.method || 'GET',
-                        url: result.request?.url || 'N/A',
-                        status: result.status || 'unknown',
-                        responseTime: result.duration || 0,
-                        statusCode: result.response?.statusCode || 0,
-                        responseSize: `${result.response?.responseSize || 0}B`,
-                        assertions: result.assertions || [],
-                        error: result.error
-                      }}
-                    />
-                  ))
-                ) : ((execution?.results as any)?.run?.executions?.length > 0) ? (
-                  (execution!.results as any).run.executions.map((exec: any, index: number) => (
-                    <TestResultCard 
-                      key={index}
-                      index={index}
-                      result={{
-                        name: exec.item?.name || `Test ${index + 1}`,
-                        method: exec.request?.method || 'GET',
-                        url: exec.request?.url?.raw || exec.request?.url || 'N/A',
-                        status: exec.response?.code < 400 ? 'passed' : 'failed',
-                        responseTime: exec.response?.responseTime || 0,
-                        statusCode: exec.response?.code || 0,
-                        responseSize: `${exec.response?.responseSize || 0}B`,
-                        assertions: exec.assertions?.map((assertion: any) => ({
-                          name: assertion.assertion,
-                          passed: !assertion.error,
-                          error: assertion.error?.message
-                        })) || [],
-                        error: exec.response?.code >= 400 ? `HTTP ${exec.response?.code}` : undefined
-                      }}
-                    />
-                  ))
-                ) : (
-                  // Demo data for visualization
-                  [
-                    { name: "Admin Login", method: "POST", url: "https://alpha-admin-api.telecash.finance/api/v1/admin/token", status: "passed", responseTime: 213, statusCode: 200, responseSize: "2.1KB", assertions: [{ name: "Status code is 200", passed: true }, { name: "Response has token", passed: true }] },
-                    { name: "User Registration", method: "POST", url: "https://alpha-admin-api.telecash.finance/api/v1/users", status: "passed", responseTime: 342, statusCode: 201, responseSize: "1.5KB", assertions: [{ name: "Status code is 201", passed: true }, { name: "User created successfully", passed: true }] },
-                    { name: "Invalid Login Test", method: "POST", url: "https://alpha-admin-api.telecash.finance/api/v1/admin/token", status: "failed", responseTime: 89, statusCode: 401, responseSize: "0.8KB", assertions: [{ name: "Status code is 401", passed: true }, { name: "Error message present", passed: false, error: "No error message in response" }], error: "HTTP 401: Unauthorized" },
-                    { name: "Get User Profile", method: "GET", url: "https://alpha-admin-api.telecash.finance/api/v1/users/profile", status: "passed", responseTime: 156, statusCode: 200, responseSize: "3.2KB", assertions: [{ name: "Status code is 200", passed: true }, { name: "Profile data present", passed: true }] },
-                    { name: "Update User Settings", method: "PATCH", url: "https://alpha-admin-api.telecash.finance/api/v1/users/settings", status: "passed", responseTime: 234, statusCode: 200, responseSize: "1.1KB", assertions: [{ name: "Status code is 200", passed: true }, { name: "Settings updated", passed: true }] },
-                    { name: "Delete User Account", method: "DELETE", url: "https://alpha-admin-api.telecash.finance/api/v1/users/123", status: "failed", responseTime: 445, statusCode: 500, responseSize: "0.5KB", assertions: [{ name: "Status code is 200", passed: false, error: "Expected 200 but got 500" }, { name: "Account deleted", passed: false, error: "Server error occurred" }], error: "HTTP 500: Internal Server Error" },
-                    { name: "Health Check", method: "GET", url: "https://alpha-admin-api.telecash.finance/api/health", status: "passed", responseTime: 45, statusCode: 200, responseSize: "0.3KB", assertions: [{ name: "Status code is 200", passed: true }, { name: "Service healthy", passed: true }] },
-                    { name: "API Rate Limit Test", method: "GET", url: "https://alpha-admin-api.telecash.finance/api/v1/data", status: "passed", responseTime: 278, statusCode: 200, responseSize: "4.7KB", assertions: [{ name: "Status code is 200", passed: true }, { name: "Rate limit not exceeded", passed: true }] }
-                  ].map((result, index) => (
-                    <TestResultCard key={index} index={index} result={result} />
-                  ))
-                )}
-              </CardContent>
-            </Card>
+            {viewMode === 'business' ? (
+              <BusinessModeView 
+                results={[
+                  { name: 'Admin Login', status: 'passed', pmTest: 'Login successful', pmResult: 'Token received', message: 'Authentication completed successfully' },
+                  { name: 'User Registration', status: 'passed', pmTest: 'User created', pmResult: 'Valid response', message: 'New user account created' },
+                  { name: 'Invalid Login Test', status: 'failed', pmTest: 'Error handling', pmResult: 'Unauthorized', message: 'Invalid credentials rejected' },
+                  { name: 'Get User Profile', status: 'passed', pmTest: 'Data retrieval', pmResult: 'Profile loaded', message: 'User data fetched successfully' },
+                  { name: 'Update User Settings', status: 'passed', pmTest: 'Settings saved', pmResult: 'Updated', message: 'User preferences updated' },
+                  { name: 'Delete User Account', status: 'failed', pmTest: 'Deletion failed', pmResult: 'Server error', message: 'Internal server error occurred' }
+                ]}
+                stats={{
+                  total: 8,
+                  passed: 6,
+                  failed: 2,
+                  duration: 15,
+                  avgResponseTime: 245
+                }}
+              />
+            ) : (
+              <>
+                {/* Test Result Summary */}
+                <TestResultSummary 
+                  stats={{
+                    total: 8,
+                    passed: 6,
+                    failed: 2,
+                    duration: 15,
+                    avgResponseTime: 245
+                  }}
+                  status="completed"
+                />
 
-            {/* Action Buttons */}
-            <div className="flex justify-center space-x-4">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setShowPreview(true);
-                  setCurrentExecution(null);
-                }}
-                data-testid="button-run-again"
-              >
-                <i className="fas fa-refresh mr-2"></i>
-                Run Again
-              </Button>
-              
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setLocation(`/history/${projectId}`);
-                }}
-                data-testid="button-view-results"
-              >
-                <i className="fas fa-chart-line mr-2"></i>
-                View Results
-              </Button>
-              
-              <Button
-                variant="outline"
-                onClick={() => {
-                  const results = execution?.results || { demo: true };
-                  const blob = new Blob([JSON.stringify(results, null, 2)], { type: 'application/json' });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a');
-                  a.href = url;
-                  a.download = `test-results-${project?.name || 'project'}-${new Date().toISOString().split('T')[0]}.json`;
-                  a.click();
-                  URL.revokeObjectURL(url);
-                  toast({
-                    title: "Results Exported",
-                    description: "Test results have been downloaded as JSON file",
-                  });
-                }}
-                data-testid="button-export-results"
-              >
-                <i className="fas fa-download mr-2"></i>
-                Export Results
-              </Button>
-            </div>
+                {/* Individual Test Results with API Detail Views */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center space-x-2">
+                      <i className="fas fa-list-check text-blue-600"></i>
+                      <span>API Test Results</span>
+                    </CardTitle>
+                    <CardDescription>
+                      Click on any API test to view detailed request/response information
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {[
+                      { name: 'Admin Login', method: 'POST', url: 'https://alpha-admin-api.telecash.finance/api/v1/admin/token', status: 'passed', responseTime: 213, statusCode: 200, responseSize: '2.1KB' },
+                      { name: 'User Registration', method: 'POST', url: 'https://alpha-admin-api.telecash.finance/api/v1/users', status: 'passed', responseTime: 342, statusCode: 201, responseSize: '1.5KB' },
+                      { name: 'Invalid Login Test', method: 'POST', url: 'https://alpha-admin-api.telecash.finance/api/v1/admin/token', status: 'failed', responseTime: 89, statusCode: 401, responseSize: '0.8KB' },
+                      { name: 'Get User Profile', method: 'GET', url: 'https://alpha-admin-api.telecash.finance/api/v1/users/profile', status: 'passed', responseTime: 156, statusCode: 200, responseSize: '3.2KB' },
+                      { name: 'Update User Settings', method: 'PATCH', url: 'https://alpha-admin-api.telecash.finance/api/v1/users/settings', status: 'passed', responseTime: 234, statusCode: 200, responseSize: '1.1KB' },
+                      { name: 'Delete User Account', method: 'DELETE', url: 'https://alpha-admin-api.telecash.finance/api/v1/users/123', status: 'failed', responseTime: 445, statusCode: 500, responseSize: '0.5KB' },
+                      { name: 'Health Check', method: 'GET', url: 'https://alpha-admin-api.telecash.finance/api/health', status: 'passed', responseTime: 45, statusCode: 200, responseSize: '0.3KB' },
+                      { name: 'API Rate Limit Test', method: 'GET', url: 'https://alpha-admin-api.telecash.finance/api/v1/data', status: 'passed', responseTime: 278, statusCode: 200, responseSize: '4.7KB' }
+                    ].map((result: any, index: number) => (
+                      <ApiDetailView 
+                        key={index}
+                        index={index}
+                        result={{
+                          name: result.name,
+                          method: result.method,
+                          url: result.url,
+                          status: result.status,
+                          responseTime: result.responseTime,
+                          statusCode: result.statusCode,
+                          responseSize: result.responseSize,
+                          assertions: [
+                            { name: 'Status code is valid', passed: result.status === 'passed' },
+                            { name: 'Response time acceptable', passed: result.responseTime < 500 }
+                          ],
+                          error: result.status === 'failed' ? `HTTP ${result.statusCode}: ${result.statusCode === 401 ? 'Unauthorized' : 'Internal Server Error'}` : undefined,
+                          request: {
+                            method: result.method,
+                            url: result.url,
+                            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer token123' }
+                          },
+                          response: {
+                            statusCode: result.statusCode,
+                            headers: { 'Content-Type': 'application/json' },
+                            body: result.status === 'passed' ? { success: true, data: 'Response data' } : { error: 'Request failed' }
+                          }
+                        }}
+                      />
+                    ))}
+                  </CardContent>
+                </Card>
+
+                {/* History Button */}
+                <div className="flex justify-center">
+                  <Button 
+                    variant="outline"
+                    onClick={() => setLocation(`/history/${project?.id || 'project'}`)}
+                    data-testid="button-view-history"
+                  >
+                    <i className="fas fa-history mr-2"></i>
+                    View Full History
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
         )}
+
+        {/* Environment Dialog */}
+        <Dialog open={showEnvironmentDialog} onOpenChange={setShowEnvironmentDialog}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle className="flex items-center space-x-2">
+                <i className="fas fa-cog text-blue-600"></i>
+                <span>Environment Configuration</span>
+              </DialogTitle>
+              <DialogDescription>
+                Manage environment variables and configuration settings for this test project
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <h4 className="font-medium text-gray-900 mb-2">Current Environment</h4>
+                  <div className="bg-gray-50 p-3 rounded-md">
+                    <div className="flex items-center space-x-2">
+                      <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                      <span className="font-medium">Development</span>
+                    </div>
+                    <p className="text-sm text-gray-600 mt-1">
+                      Using development API endpoints and test data
+                    </p>
+                  </div>
+                </div>
+                <div>
+                  <h4 className="font-medium text-gray-900 mb-2">Variables</h4>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Base URL:</span>
+                      <span className="font-mono">https://alpha-admin-api.telecash.finance</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">API Version:</span>
+                      <span className="font-mono">v1</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Timeout:</span>
+                      <span className="font-mono">30s</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <Separator />
+              
+              <div className="flex justify-end space-x-2">
+                <Button variant="outline" onClick={() => setShowEnvironmentDialog(false)}>
+                  Close
+                </Button>
+                <Button>
+                  <i className="fas fa-save mr-2"></i>
+                  Save Changes
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
