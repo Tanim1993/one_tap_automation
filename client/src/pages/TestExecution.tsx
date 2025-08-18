@@ -57,58 +57,50 @@ export default function TestExecution() {
     onSuccess: (data) => {
       setCurrentExecution(data);
       
-      // Initialize live test simulation
-      const simulateTests = () => {
-        let testIndex = 0;
-        const interval = setInterval(() => {
-          if (testIndex < liveTests.length) {
-            setCurrentTestIndex(testIndex);
-            setLiveTests(prev => prev.map((test, idx) => {
-              if (idx === testIndex) {
-                return {
-                  ...test,
-                  status: 'running',
-                  responseTime: Math.floor(Math.random() * 500) + 100,
-                  statusCode: Math.random() > 0.8 ? 500 : 200
-                };
-              }
-              return test;
-            }));
-            
-            // Complete the test after 2 seconds
-            setTimeout(() => {
-              setLiveTests(prev => prev.map((test, idx) => {
-                if (idx === testIndex) {
-                  const passed = test.statusCode < 400;
-                  return {
-                    ...test,
-                    status: passed ? 'passed' : 'failed',
-                    assertions: [
-                      { name: 'Status code is 2xx', passed: passed, error: passed ? null : 'Expected 2xx but got ' + test.statusCode },
-                      { name: 'Response time < 1000ms', passed: test.responseTime < 1000, error: null }
-                    ],
-                    error: passed ? null : `HTTP ${test.statusCode}: Server Error`
-                  };
-                }
-                return test;
-              }));
-            }, 2000);
-            
-            testIndex++;
-          } else {
-            clearInterval(interval);
-            setIsExecuting(false);
-            // Invalidate execution query to fetch latest results
-            queryClient.invalidateQueries({ queryKey: ['/api/user/projects', projectId, 'latest-execution'] });
-            toast({
-              title: "Test Execution Complete",
-              description: "All tests have finished running - check the results below",
+      // Start polling for execution results
+      const pollExecution = () => {
+        const interval = setInterval(async () => {
+          try {
+            // Fetch latest execution status
+            const response = await fetch(`/api/user/projects/${projectId}/latest-execution`, {
+              credentials: 'include'
             });
+            const updatedExecution = await response.json();
+            
+            console.log('Polling execution:', updatedExecution);
+            
+            if (updatedExecution && updatedExecution.status === 'completed') {
+              setCurrentExecution(updatedExecution);
+              setIsExecuting(false);
+              clearInterval(interval);
+              
+              // Invalidate cache to ensure fresh data
+              queryClient.invalidateQueries({ 
+                queryKey: ['/api/user/projects', projectId, 'latest-execution'] 
+              });
+              
+              toast({
+                title: "Test Execution Complete",
+                description: `${updatedExecution.results?.tests?.length || 0} tests completed`,
+              });
+            } else if (updatedExecution && updatedExecution.status === 'running') {
+              setCurrentExecution(updatedExecution);
+              
+              // If we have results during running state, use them for live stats
+              if (updatedExecution.results && updatedExecution.results.tests) {
+                console.log('Live test results available:', updatedExecution.results.tests.length);
+              }
+            }
+          } catch (error) {
+            console.error('Error polling execution:', error);
           }
-        }, 3000);
+        }, 3000); // Poll every 3 seconds to give tests time to execute
+        
+        // Store interval reference to clean up if component unmounts
+        return interval;
       };
       
-      setTimeout(simulateTests, 1000);
+      const intervalRef = pollExecution();
     },
     onError: (error: any) => {
       setIsExecuting(false);
@@ -290,59 +282,46 @@ export default function TestExecution() {
 
             {viewMode === 'business' ? (
               <BusinessModeView 
-                results={isExecuting ? 
-                  liveTests.map((result: any) => ({
+                results={Array.isArray((currentExecution || execution as any)?.results?.tests) ? 
+                  (currentExecution || execution as any).results.tests.map((result: any) => ({
                     name: result.name,
-                    status: result.status || 'pending',
+                    status: result.status,
                     pmTest: result.pmTest || 'Test completed',
-                    pmResult: result.pmResult || (result.status === 'passed' ? 'Success' : result.status === 'failed' ? 'Failed' : 'Pending'),
+                    pmResult: result.pmResult || (result.status === 'passed' ? 'Success' : 'Failed'),
                     message: result.error || 'Test executed successfully'
-                  })) :
-                  Array.isArray((execution as any)?.results?.tests) ? 
-                    (execution as any).results.tests.map((result: any) => ({
-                      name: result.name,
-                      status: result.status,
-                      pmTest: result.pmTest || 'Test completed',
-                      pmResult: result.pmResult || (result.status === 'passed' ? 'Success' : 'Failed'),
-                      message: result.error || 'Test executed successfully'
-                    })) : []
+                  })) : []
                 }
-                stats={isExecuting ? {
-                  total: liveTests.length,
-                  passed: liveTests.filter((t: any) => t.status === 'passed').length,
-                  failed: liveTests.filter((t: any) => t.status === 'failed').length,
-                  duration: 0,
-                  avgResponseTime: liveTests.filter((t: any) => t.responseTime).reduce((sum: number, t: any) => sum + (t.responseTime || 0), 0) / Math.max(liveTests.filter((t: any) => t.responseTime).length, 1)
-                } : {
-                  total: Array.isArray((execution as any)?.results?.tests) ? (execution as any).results.tests.length : 0,
-                  passed: Array.isArray((execution as any)?.results?.tests) ? (execution as any).results.tests.filter((r: any) => r.status === 'passed').length : 0,
-                  failed: Array.isArray((execution as any)?.results?.tests) ? (execution as any).results.tests.filter((r: any) => r.status === 'failed').length : 0,
-                  duration: (execution as any)?.results?.duration || 0,
-                  avgResponseTime: Array.isArray((execution as any)?.results?.tests) && (execution as any).results.tests.length > 0 ? 
-                    (execution as any).results.tests.reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / (execution as any).results.tests.length : 0
+                stats={{
+                  total: Array.isArray((currentExecution || execution as any)?.results?.tests) ? 
+                    (currentExecution || execution as any).results.tests.length : 0,
+                  passed: Array.isArray((currentExecution || execution as any)?.results?.tests) ? 
+                    (currentExecution || execution as any).results.tests.filter((r: any) => r.status === 'passed').length : 0,
+                  failed: Array.isArray((currentExecution || execution as any)?.results?.tests) ? 
+                    (currentExecution || execution as any).results.tests.filter((r: any) => r.status === 'failed').length : 0,
+                  duration: (currentExecution || execution as any)?.duration || 0,
+                  avgResponseTime: Array.isArray((currentExecution || execution as any)?.results?.tests) && (currentExecution || execution as any).results.tests.length > 0 ? 
+                    (currentExecution || execution as any).results.tests.reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / (currentExecution || execution as any).results.tests.length : 0
                 }}
               />
             ) : (
               <>
                 {/* Test Result Summary */}
                 <TestResultSummary 
-                  stats={isExecuting ? {
-                    // Show live test statistics during execution
-                    total: liveTests.length,
-                    passed: liveTests.filter((t: any) => t.status === 'passed').length,
-                    failed: liveTests.filter((t: any) => t.status === 'failed').length,
-                    duration: 0,
-                    avgResponseTime: liveTests.filter((t: any) => t.responseTime).reduce((sum: number, t: any) => sum + (t.responseTime || 0), 0) / Math.max(liveTests.filter((t: any) => t.responseTime).length, 1)
-                  } : {
-                    // Show final results after execution
-                    total: Array.isArray((execution as any)?.results?.tests) ? (execution as any).results.tests.length : 0,
-                    passed: Array.isArray((execution as any)?.results?.tests) ? (execution as any).results.tests.filter((r: any) => r.status === 'passed').length : 0,
-                    failed: Array.isArray((execution as any)?.results?.tests) ? (execution as any).results.tests.filter((r: any) => r.status === 'failed').length : 0,
-                    duration: (execution as any)?.results?.duration || 0,
-                    avgResponseTime: Array.isArray((execution as any)?.results?.tests) && (execution as any).results.tests.length > 0 ? 
-                      (execution as any).results.tests.reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / (execution as any).results.tests.length : 0
+                  stats={{
+                    // Always use execution data when available, including during running state
+                    total: Array.isArray((currentExecution || execution as any)?.results?.tests) ? 
+                      (currentExecution || execution as any).results.tests.length : 0,
+                    passed: Array.isArray((currentExecution || execution as any)?.results?.tests) ? 
+                      (currentExecution || execution as any).results.tests.filter((r: any) => r.status === 'passed').length : 0,
+                    failed: Array.isArray((currentExecution || execution as any)?.results?.tests) ? 
+                      (currentExecution || execution as any).results.tests.filter((r: any) => r.status === 'failed').length : 0,
+                    duration: (currentExecution || execution as any)?.duration || 
+                      (Array.isArray((currentExecution || execution as any)?.results?.tests) && (currentExecution || execution as any).results.tests.length > 0 ? 
+                        (currentExecution || execution as any).results.tests.reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / 1000 : 0),
+                    avgResponseTime: Array.isArray((currentExecution || execution as any)?.results?.tests) && (currentExecution || execution as any).results.tests.length > 0 ? 
+                      (currentExecution || execution as any).results.tests.reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / (currentExecution || execution as any).results.tests.length : 0
                   }}
-                  status={isExecuting ? "running" : ((execution as any)?.status || "completed")}
+                  status={isExecuting ? "running" : ((currentExecution || execution as any)?.status || "completed")}
                 />
 
                 {/* Individual Test Results with API Detail Views */}
