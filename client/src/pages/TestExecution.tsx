@@ -182,13 +182,13 @@ export default function TestExecution() {
                   Back to Dashboard
                 </Button>
               </div>
-              <h1 className="text-3xl font-bold text-gray-900">{project?.name || 'Unknown Project'}</h1>
-              <p className="text-gray-600 mt-1">{project?.description || 'No description provided'}</p>
+              <h1 className="text-3xl font-bold text-gray-900">{(project as any)?.name || 'Unknown Project'}</h1>
+              <p className="text-gray-600 mt-1">{(project as any)?.description || 'No description provided'}</p>
             </div>
             <div className="flex items-center space-x-3">
               <Badge variant="outline" className="capitalize">
-                <i className={`fas ${project?.testingTool === 'postman' ? 'fa-file-alt' : 'fa-code'} mr-2`}></i>
-                {project?.testingTool || 'Unknown'}
+                <i className={`fas ${(project as any)?.testingTool === 'postman' ? 'fa-file-alt' : 'fa-code'} mr-2`}></i>
+                {(project as any)?.testingTool || 'Unknown'}
               </Badge>
               <Button 
                 variant="outline" 
@@ -206,16 +206,16 @@ export default function TestExecution() {
         {/* Test Collection Preview */}
         {showPreview && project && (
           <TestPreview
-            projectName={project.name}
-            testingTool={project.testingTool}
-            collection={project.configuration}
+            projectName={(project as any)?.name}
+            testingTool={(project as any)?.testingTool}
+            collection={(project as any)?.configuration}
             onRunTests={(config) => {
               setShowPreview(false);
               setIsExecuting(true);
               
               // Initialize live tests based on selected tests only
               const allTestItems: any[] = [];
-              if (project?.configuration?.item) {
+              if ((project as any)?.configuration?.item) {
                 const parseItems = (items: any[]) => {
                   items.forEach((item) => {
                     if (item.item) {
@@ -230,7 +230,7 @@ export default function TestExecution() {
                     }
                   });
                 };
-                parseItems(project.configuration.item);
+                parseItems((project as any).configuration.item);
               }
               
               // Filter to only selected tests
@@ -290,19 +290,22 @@ export default function TestExecution() {
 
             {viewMode === 'business' ? (
               <BusinessModeView 
-                results={((execution as any)?.results?.tests || []).map((result: any) => ({
-                  name: result.name,
-                  status: result.status,
-                  pmTest: result.pmTest || 'Test completed',
-                  pmResult: result.pmResult || (result.status === 'passed' ? 'Success' : 'Failed'),
-                  message: result.error || 'Test executed successfully'
-                }))}
+                results={Array.isArray((execution as any)?.results?.tests) ? 
+                  (execution as any).results.tests.map((result: any) => ({
+                    name: result.name,
+                    status: result.status,
+                    pmTest: result.pmTest || 'Test completed',
+                    pmResult: result.pmResult || (result.status === 'passed' ? 'Success' : 'Failed'),
+                    message: result.error || 'Test executed successfully'
+                  })) : []
+                }
                 stats={{
-                  total: ((execution as any)?.results?.tests || []).length,
-                  passed: ((execution as any)?.results?.tests || []).filter((r: any) => r.status === 'passed').length,
-                  failed: ((execution as any)?.results?.tests || []).filter((r: any) => r.status === 'failed').length,
+                  total: Array.isArray((execution as any)?.results?.tests) ? (execution as any).results.tests.length : 0,
+                  passed: Array.isArray((execution as any)?.results?.tests) ? (execution as any).results.tests.filter((r: any) => r.status === 'passed').length : 0,
+                  failed: Array.isArray((execution as any)?.results?.tests) ? (execution as any).results.tests.filter((r: any) => r.status === 'failed').length : 0,
                   duration: (execution as any)?.results?.duration || 0,
-                  avgResponseTime: ((execution as any)?.results?.tests || []).reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / Math.max(((execution as any)?.results?.tests || []).length, 1)
+                  avgResponseTime: Array.isArray((execution as any)?.results?.tests) && (execution as any).results.tests.length > 0 ? 
+                    (execution as any).results.tests.reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / (execution as any).results.tests.length : 0
                 }}
               />
             ) : (
@@ -310,11 +313,12 @@ export default function TestExecution() {
                 {/* Test Result Summary */}
                 <TestResultSummary 
                   stats={{
-                    total: ((execution as any)?.results?.tests || []).length,
-                    passed: ((execution as any)?.results?.tests || []).filter((r: any) => r.status === 'passed').length,
-                    failed: ((execution as any)?.results?.tests || []).filter((r: any) => r.status === 'failed').length,
+                    total: Array.isArray((execution as any)?.results?.tests) ? (execution as any).results.tests.length : 0,
+                    passed: Array.isArray((execution as any)?.results?.tests) ? (execution as any).results.tests.filter((r: any) => r.status === 'passed').length : 0,
+                    failed: Array.isArray((execution as any)?.results?.tests) ? (execution as any).results.tests.filter((r: any) => r.status === 'failed').length : 0,
                     duration: (execution as any)?.results?.duration || 0,
-                    avgResponseTime: ((execution as any)?.results?.tests || []).reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / Math.max(((execution as any)?.results?.tests || []).length, 1)
+                    avgResponseTime: Array.isArray((execution as any)?.results?.tests) && (execution as any).results.tests.length > 0 ? 
+                      (execution as any).results.tests.reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / (execution as any).results.tests.length : 0
                   }}
                   status={(execution as any)?.status || "completed"}
                 />
@@ -331,7 +335,8 @@ export default function TestExecution() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    {((execution as any)?.results?.tests || []).map((result: any, index: number) => (
+                    {Array.isArray((execution as any)?.results?.tests) ? 
+                      (execution as any).results.tests.map((result: any, index: number) => (
                       <ApiDetailView
                         key={index}
                         index={index}
@@ -363,7 +368,8 @@ export default function TestExecution() {
                           }
                         }}
                       />
-                    ))}
+                    )) : []
+                    }
                   </CardContent>
                 </Card>
 
@@ -371,7 +377,7 @@ export default function TestExecution() {
                 <div className="flex justify-center">
                   <Button 
                     variant="outline"
-                    onClick={() => setLocation(`/history/${project?.id || 'project'}`)}
+                    onClick={() => setLocation(`/history/${(project as any)?.id || 'project'}`)}
                     data-testid="button-view-history"
                   >
                     <i className="fas fa-history mr-2"></i>
@@ -387,7 +393,7 @@ export default function TestExecution() {
         <EnvironmentDialog 
           isOpen={showEnvironmentDialog}
           onClose={() => setShowEnvironmentDialog(false)}
-          project={project}
+          project={project as any}
         />
       </div>
     </div>
