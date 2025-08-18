@@ -287,20 +287,19 @@ export default function TestExecution() {
 
             {viewMode === 'business' ? (
               <BusinessModeView 
-                results={[
-                  { name: 'Admin Login', status: 'passed', pmTest: 'Login successful', pmResult: 'Token received', message: 'Authentication completed successfully' },
-                  { name: 'User Registration', status: 'passed', pmTest: 'User created', pmResult: 'Valid response', message: 'New user account created' },
-                  { name: 'Invalid Login Test', status: 'failed', pmTest: 'Error handling', pmResult: 'Unauthorized', message: 'Invalid credentials rejected' },
-                  { name: 'Get User Profile', status: 'passed', pmTest: 'Data retrieval', pmResult: 'Profile loaded', message: 'User data fetched successfully' },
-                  { name: 'Update User Settings', status: 'passed', pmTest: 'Settings saved', pmResult: 'Updated', message: 'User preferences updated' },
-                  { name: 'Delete User Account', status: 'failed', pmTest: 'Deletion failed', pmResult: 'Server error', message: 'Internal server error occurred' }
-                ]}
+                results={execution?.results?.map(result => ({
+                  name: result.name,
+                  status: result.status,
+                  pmTest: result.pmTest || 'Test completed',
+                  pmResult: result.pmResult || (result.status === 'passed' ? 'Success' : 'Failed'),
+                  message: result.error || 'Test executed successfully'
+                })) || []}
                 stats={{
-                  total: 8,
-                  passed: 6,
-                  failed: 2,
-                  duration: 15,
-                  avgResponseTime: 245
+                  total: execution?.results?.length || 0,
+                  passed: execution?.results?.filter(r => r.status === 'passed').length || 0,
+                  failed: execution?.results?.filter(r => r.status === 'failed').length || 0,
+                  duration: execution?.duration || 0,
+                  avgResponseTime: execution?.results?.reduce((sum, r) => sum + (r.duration || 0), 0) / (execution?.results?.length || 1) || 0
                 }}
               />
             ) : (
@@ -308,13 +307,13 @@ export default function TestExecution() {
                 {/* Test Result Summary */}
                 <TestResultSummary 
                   stats={{
-                    total: 8,
-                    passed: 6,
-                    failed: 2,
-                    duration: 15,
-                    avgResponseTime: 245
+                    total: execution?.results?.length || 0,
+                    passed: execution?.results?.filter(r => r.status === 'passed').length || 0,
+                    failed: execution?.results?.filter(r => r.status === 'failed').length || 0,
+                    duration: execution?.duration || 0,
+                    avgResponseTime: execution?.results?.reduce((sum, r) => sum + (r.duration || 0), 0) / (execution?.results?.length || 1) || 0
                   }}
-                  status="completed"
+                  status={execution?.status || "completed"}
                 />
 
                 {/* Individual Test Results with API Detail Views */}
@@ -329,41 +328,27 @@ export default function TestExecution() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    {[
-                      { name: 'Admin Login', method: 'POST', url: 'https://alpha-admin-api.telecash.finance/api/v1/admin/token', status: 'passed', responseTime: 213, statusCode: 200, responseSize: '2.1KB' },
-                      { name: 'User Registration', method: 'POST', url: 'https://alpha-admin-api.telecash.finance/api/v1/users', status: 'passed', responseTime: 342, statusCode: 201, responseSize: '1.5KB' },
-                      { name: 'Invalid Login Test', method: 'POST', url: 'https://alpha-admin-api.telecash.finance/api/v1/admin/token', status: 'failed', responseTime: 89, statusCode: 401, responseSize: '0.8KB' },
-                      { name: 'Get User Profile', method: 'GET', url: 'https://alpha-admin-api.telecash.finance/api/v1/users/profile', status: 'passed', responseTime: 156, statusCode: 200, responseSize: '3.2KB' },
-                      { name: 'Update User Settings', method: 'PATCH', url: 'https://alpha-admin-api.telecash.finance/api/v1/users/settings', status: 'passed', responseTime: 234, statusCode: 200, responseSize: '1.1KB' },
-                      { name: 'Delete User Account', method: 'DELETE', url: 'https://alpha-admin-api.telecash.finance/api/v1/users/123', status: 'failed', responseTime: 445, statusCode: 500, responseSize: '0.5KB' },
-                      { name: 'Health Check', method: 'GET', url: 'https://alpha-admin-api.telecash.finance/api/health', status: 'passed', responseTime: 45, statusCode: 200, responseSize: '0.3KB' },
-                      { name: 'API Rate Limit Test', method: 'GET', url: 'https://alpha-admin-api.telecash.finance/api/v1/data', status: 'passed', responseTime: 278, statusCode: 200, responseSize: '4.7KB' }
-                    ].map((result: any, index: number) => (
-                      <ApiDetailView 
+                    {(execution?.results || []).map((result, index) => (
+                      <ApiDetailView
                         key={index}
-                        index={index}
-                        result={{
+                        testResult={{
                           name: result.name,
-                          method: result.method,
-                          url: result.url,
                           status: result.status,
-                          responseTime: result.responseTime,
-                          statusCode: result.statusCode,
-                          responseSize: result.responseSize,
-                          assertions: [
-                            { name: 'Status code is valid', passed: result.status === 'passed' },
-                            { name: 'Response time acceptable', passed: result.responseTime < 500 }
-                          ],
-                          error: result.status === 'failed' ? `HTTP ${result.statusCode}: ${result.statusCode === 401 ? 'Unauthorized' : 'Internal Server Error'}` : undefined,
+                          duration: result.duration || 0,
+                          tests: result.assertions?.map(assertion => ({
+                            name: assertion.name || 'Test assertion',
+                            passed: assertion.passed || false
+                          })) || [],
+                          error: result.error,
                           request: {
-                            method: result.method,
-                            url: result.url,
-                            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer token123' }
+                            method: result.request?.method || 'GET',
+                            url: result.request?.url || result.url || '',
+                            headers: result.request?.headers || {}
                           },
                           response: {
-                            statusCode: result.statusCode,
-                            headers: { 'Content-Type': 'application/json' },
-                            body: result.status === 'passed' ? { success: true, data: 'Response data' } : { error: 'Request failed' }
+                            statusCode: result.response?.statusCode || result.statusCode || 0,
+                            headers: result.response?.headers || {},
+                            body: result.response?.body || result.responseBody || {}
                           }
                         }}
                       />

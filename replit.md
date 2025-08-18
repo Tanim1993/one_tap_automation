@@ -21,6 +21,12 @@ Preferred communication style: Simple, everyday language.
 ✓ Added comprehensive API detail dialogs with tabs for Request, Response, Headers, Tests, and Timeline
 ✓ Implemented view mode selector allowing users to switch between technical and business views
 ✓ Added business-friendly test result summaries focusing on PM test outcomes
+✓ Fixed Select All/Deselect All functionality - now properly manages test selection state
+✓ Replaced dummy test data with real execution results from API responses
+✓ Reduced test selection box sizes for better UI compactness
+✓ Created comprehensive EnvironmentDialog showing real project configuration data
+✓ Fixed test execution to only run selected tests (not all tests)
+✓ Added toast notifications for test execution status
 
 ## System Architecture
 

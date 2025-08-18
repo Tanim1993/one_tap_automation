@@ -143,7 +143,7 @@ export function TestPreview({ projectName, testingTool, collection, onRunTests, 
           {tests.map((test, index) => (
             <div
               key={index}
-              className={`border rounded-lg p-4 transition-all cursor-pointer ${
+              className={`border rounded-lg p-3 transition-all cursor-pointer ${
                 test.selected 
                   ? 'border-blue-200 bg-blue-50' 
                   : 'border-gray-200 bg-gray-50 opacity-60'
@@ -153,13 +153,13 @@ export function TestPreview({ projectName, testingTool, collection, onRunTests, 
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-3">
-                  <div className={`w-6 h-6 rounded border-2 flex items-center justify-center ${
+                  <div className={`w-4 h-4 rounded border-2 flex items-center justify-center ${
                     test.selected 
                       ? 'bg-blue-500 border-blue-500' 
                       : 'border-gray-300'
                   }`}>
                     {test.selected && (
-                      <i className="fas fa-check text-white text-xs"></i>
+                      <i className="fas fa-check text-white text-[10px]"></i>
                     )}
                   </div>
                   <div>
