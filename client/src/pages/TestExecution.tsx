@@ -290,16 +290,30 @@ export default function TestExecution() {
 
             {viewMode === 'business' ? (
               <BusinessModeView 
-                results={Array.isArray((execution as any)?.results?.tests) ? 
-                  (execution as any).results.tests.map((result: any) => ({
+                results={isExecuting ? 
+                  liveTests.map((result: any) => ({
                     name: result.name,
-                    status: result.status,
+                    status: result.status || 'pending',
                     pmTest: result.pmTest || 'Test completed',
-                    pmResult: result.pmResult || (result.status === 'passed' ? 'Success' : 'Failed'),
+                    pmResult: result.pmResult || (result.status === 'passed' ? 'Success' : result.status === 'failed' ? 'Failed' : 'Pending'),
                     message: result.error || 'Test executed successfully'
-                  })) : []
+                  })) :
+                  Array.isArray((execution as any)?.results?.tests) ? 
+                    (execution as any).results.tests.map((result: any) => ({
+                      name: result.name,
+                      status: result.status,
+                      pmTest: result.pmTest || 'Test completed',
+                      pmResult: result.pmResult || (result.status === 'passed' ? 'Success' : 'Failed'),
+                      message: result.error || 'Test executed successfully'
+                    })) : []
                 }
-                stats={{
+                stats={isExecuting ? {
+                  total: liveTests.length,
+                  passed: liveTests.filter((t: any) => t.status === 'passed').length,
+                  failed: liveTests.filter((t: any) => t.status === 'failed').length,
+                  duration: 0,
+                  avgResponseTime: liveTests.filter((t: any) => t.responseTime).reduce((sum: number, t: any) => sum + (t.responseTime || 0), 0) / Math.max(liveTests.filter((t: any) => t.responseTime).length, 1)
+                } : {
                   total: Array.isArray((execution as any)?.results?.tests) ? (execution as any).results.tests.length : 0,
                   passed: Array.isArray((execution as any)?.results?.tests) ? (execution as any).results.tests.filter((r: any) => r.status === 'passed').length : 0,
                   failed: Array.isArray((execution as any)?.results?.tests) ? (execution as any).results.tests.filter((r: any) => r.status === 'failed').length : 0,
@@ -312,7 +326,15 @@ export default function TestExecution() {
               <>
                 {/* Test Result Summary */}
                 <TestResultSummary 
-                  stats={{
+                  stats={isExecuting ? {
+                    // Show live test statistics during execution
+                    total: liveTests.length,
+                    passed: liveTests.filter((t: any) => t.status === 'passed').length,
+                    failed: liveTests.filter((t: any) => t.status === 'failed').length,
+                    duration: 0,
+                    avgResponseTime: liveTests.filter((t: any) => t.responseTime).reduce((sum: number, t: any) => sum + (t.responseTime || 0), 0) / Math.max(liveTests.filter((t: any) => t.responseTime).length, 1)
+                  } : {
+                    // Show final results after execution
                     total: Array.isArray((execution as any)?.results?.tests) ? (execution as any).results.tests.length : 0,
                     passed: Array.isArray((execution as any)?.results?.tests) ? (execution as any).results.tests.filter((r: any) => r.status === 'passed').length : 0,
                     failed: Array.isArray((execution as any)?.results?.tests) ? (execution as any).results.tests.filter((r: any) => r.status === 'failed').length : 0,
@@ -320,7 +342,7 @@ export default function TestExecution() {
                     avgResponseTime: Array.isArray((execution as any)?.results?.tests) && (execution as any).results.tests.length > 0 ? 
                       (execution as any).results.tests.reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / (execution as any).results.tests.length : 0
                   }}
-                  status={(execution as any)?.status || "completed"}
+                  status={isExecuting ? "running" : ((execution as any)?.status || "completed")}
                 />
 
                 {/* Individual Test Results with API Detail Views */}
