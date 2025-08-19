@@ -109,6 +109,7 @@ class TestRunner {
 
   private async executePostmanTest(project: ProjectWithAssignments, selectedTests?: number[]): Promise<TestResults> {
     const startTime = Date.now();
+    let reportPath: string | undefined;
 
     // Use the actual TeleCash collection file instead of database configuration
     let collectionToRun;
@@ -175,7 +176,7 @@ class TestRunner {
       console.log('Environment path exists:', environmentPath ? fsSync.existsSync(environmentPath) : 'No environment file');
 
       // Create report file path
-      const reportPath = await this.createTempFile('', 'html');
+      reportPath = await this.createTempFile('', 'html');
       
       // Use Newman Node.js API with htmlextra reporter
       const newmanOptions: any = {
