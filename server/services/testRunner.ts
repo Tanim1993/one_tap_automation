@@ -235,7 +235,7 @@ class TestRunner {
           // Read the generated htmlextra report
           let htmlReport = '';
           try {
-            if (fsSync.existsSync(reportPath)) {
+            if (reportPath && fsSync.existsSync(reportPath)) {
               htmlReport = await fs.readFile(reportPath, 'utf8');
               console.log('Successfully read Newman htmlextra report, length:', htmlReport.length);
             } else {
@@ -503,7 +503,7 @@ runTests().catch(error => {
     const skippedTests = stats.tests?.pending || 0;
     const duration = Math.round((timings.completed || 0) / 1000 * 100) / 100;
     const avgResponseTime = executions.length > 0 ? 
-      Math.round(executions.reduce((sum, exec) => sum + (exec.response?.responseTime || 0), 0) / executions.length) : 0;
+      Math.round(executions.reduce((sum: number, exec: any) => sum + (exec.response?.responseTime || 0), 0) / executions.length) : 0;
 
     return `<!DOCTYPE html>
 <html lang="en" style="overflow-y: scroll;">
@@ -996,7 +996,7 @@ input:checked + .slider:before {
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                ${executions.slice(0, 20).map((exec, index) => `
+                                                ${executions.slice(0, 20).map((exec: any, index: number) => `
                                                 <tr class="${exec.response?.code >= 400 ? 'table-danger' : 'table-success'}">
                                                     <td>${index + 1}</td>
                                                     <td>${exec.item.name || 'Unnamed Request'}</td>
@@ -1040,7 +1040,7 @@ input:checked + .slider:before {
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                ${executions.filter(exec => exec.response?.code >= 400).map((exec, index) => `
+                                                ${executions.filter((exec: any) => exec.response?.code >= 400).map((exec: any, index: number) => `
                                                 <tr class="table-danger">
                                                     <td>${index + 1}</td>
                                                     <td>${exec.item.name || 'Unnamed Request'}</td>
