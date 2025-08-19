@@ -207,8 +207,8 @@ class TestRunner {
         timeoutScript: 5000, // 5 seconds for scripts
         bail: false, // Don't stop on first failure
         suppressExitCode: true, // Don't exit on errors
-        iterationCount: 1, // Run once
-        delayRequest: 0 // No delay between requests
+        iterationCount: 1, // Will be updated from request
+        delayRequest: 0 // Will be updated from request
       };
 
       if (environmentPath) {
@@ -275,7 +275,9 @@ class TestRunner {
         await this.cleanupFile(environmentPath);
       }
       // Cleanup report file
-      await this.cleanupFile(reportPath);
+      if (reportPath) {
+        await this.cleanupFile(reportPath);
+      }
     }
   }
 

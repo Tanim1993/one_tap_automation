@@ -52,6 +52,9 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
   const [isExecuting, setIsExecuting] = useState(false);
   const [htmlReport, setHtmlReport] = useState<string>("");
   const [showCachedResults, setShowCachedResults] = useState(false);
+  const [showRunConfiguration, setShowRunConfiguration] = useState(false);
+  const [iterations, setIterations] = useState(1);
+  const [timeDelay, setTimeDelay] = useState(0);
   const { toast } = useToast();
 
   // Get project details
@@ -68,7 +71,11 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
   // Execute test mutation
   const executeMutation = useMutation({
     mutationFn: async () => {
-      return apiRequest(`/api/user/projects/${projectId}/execute`, 'POST', {});
+      return apiRequest(`/api/user/projects/${projectId}/execute`, 'POST', {
+        iterations,
+        delayRequest: timeDelay,
+        selectedTests: null
+      });
     },
     onSuccess: () => {
       setShowCachedResults(true); // Enable after successful start
@@ -140,10 +147,15 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
     }
   }, [htmlReport, showCachedResults]);
 
+  const handleEnterProject = () => {
+    setShowRunConfiguration(true);
+  };
+
   const handleRunTests = () => {
     setHtmlReport("");
     setIsExecuting(true);
-    setShowCachedResults(false); // Reset this first
+    setShowCachedResults(false);
+    setShowRunConfiguration(false);
     executeMutation.mutate();
   };
 
@@ -153,82 +165,129 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
 
   return (
     <div className="space-y-6">
-      {/* Project Header */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="flex items-center space-x-2">
-                <i className="fas fa-flask text-blue-600"></i>
-                <span>{project ? (project as any).name : 'Loading...'}</span>
-              </CardTitle>
-              <p className="text-gray-600 mt-2">{project ? (project as any).description : 'Loading project details...'}</p>
-            </div>
-            
-            <div className="flex items-center space-x-3">
-              <Badge variant="outline" className="flex items-center space-x-1">
+      {/* Step 1: Project Selection */}
+      {!showRunConfiguration && !isExecuting && !htmlReport && (
+        <Card className="text-center py-12">
+          <CardHeader>
+            <CardTitle className="text-3xl mb-4">📋 {project ? (project as any).name : 'Loading...'}</CardTitle>
+            <p className="text-lg text-gray-600 mb-6">{project ? (project as any).description : 'Loading project details...'}</p>
+            <div className="flex justify-center items-center space-x-4 mb-8">
+              <Badge variant="outline" className="flex items-center space-x-2 px-4 py-2">
                 <i className="fas fa-tools"></i>
                 <span>{project ? (project as any).testingTool : 'Loading...'}</span>
               </Badge>
-              
-              {/* Run Configuration Display */}
-              <div className="flex items-center space-x-2 text-sm text-gray-600">
-                <i className="fas fa-cog"></i>
-                <span>Config:</span>
-                <Badge variant="secondary">Iterations: 1</Badge>
-                <Badge variant="secondary">Timeout: 0ms</Badge>
+              <Badge variant="outline" className="flex items-center space-x-2 px-4 py-2">
+                <i className="fas fa-database"></i>
+                <span>132 Tests Available</span>
+              </Badge>
+            </div>
+            <Button 
+              onClick={handleEnterProject}
+              size="lg"
+              className="bg-gradient-to-r from-green-500 to-blue-600 hover:from-green-600 hover:to-blue-700 text-white px-12 py-4 text-xl"
+              data-testid="button-enter-project"
+            >
+              <i className="fas fa-arrow-right mr-3"></i>
+              Enter Project
+            </Button>
+          </CardHeader>
+        </Card>
+      )}
+
+      {/* Step 2: Run Configuration */}
+      {showRunConfiguration && !isExecuting && !htmlReport && (
+        <Card className="text-center py-8">
+          <CardHeader>
+            <CardTitle className="text-2xl mb-6">⚙️ Test Configuration</CardTitle>
+            <div className="grid grid-cols-2 gap-6 max-w-md mx-auto mb-8">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Iterations</label>
+                <select 
+                  value={iterations} 
+                  onChange={(e) => setIterations(Number(e.target.value))}
+                  className="w-full p-3 border border-gray-300 rounded-lg"
+                >
+                  <option value={1}>1</option>
+                  <option value={2}>2</option>
+                  <option value={3}>3</option>
+                  <option value={5}>5</option>
+                </select>
               </div>
-              
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Delay (ms)</label>
+                <select 
+                  value={timeDelay} 
+                  onChange={(e) => setTimeDelay(Number(e.target.value))}
+                  className="w-full p-3 border border-gray-300 rounded-lg"
+                >
+                  <option value={0}>0ms</option>
+                  <option value={500}>500ms</option>
+                  <option value={1000}>1000ms</option>
+                  <option value={2000}>2000ms</option>
+                </select>
+              </div>
+            </div>
+            <div className="flex justify-center space-x-4">
+              <Button 
+                onClick={() => setShowRunConfiguration(false)}
+                variant="outline"
+                size="lg"
+                className="px-8 py-3"
+              >
+                <i className="fas fa-arrow-left mr-2"></i>
+                Back
+              </Button>
               <Button 
                 onClick={handleRunTests}
-                disabled={isExecuting || executeMutation.isPending}
-                className="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white px-6 py-2"
+                size="lg"
+                className="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white px-12 py-3"
                 data-testid="button-run-tests"
               >
-                {isExecuting || executeMutation.isPending ? (
-                  <>
-                    <i className="fas fa-spinner fa-spin mr-2"></i>
-                    Running Tests...
-                  </>
-                ) : (
-                  <>
-                    <i className="fas fa-play mr-2"></i>
-                    Run Tests
-                  </>
-                )}
+                <i className="fas fa-play mr-3"></i>
+                Run Tests
               </Button>
             </div>
-          </div>
-        </CardHeader>
-      </Card>
+          </CardHeader>
+        </Card>
+      )}
 
-      {/* Loading State */}
+      {/* Step 3: Loading Animation */}
       {(isExecuting || executeMutation.isPending) && !htmlReport && (
         <LoadingStates
           stage="running"
-          currentStep="Executing TeleCash API tests and generating Newman report..."
+          currentStep={`Executing ${iterations} iteration(s) with ${timeDelay}ms delay...`}
         />
       )}
 
-      {/* Newman HTML Report */}
+      {/* Step 4: Newman HTML Report */}
       {htmlReport && showCachedResults && (
         <Card>
           <CardHeader className="py-2">
             <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center space-x-2 text-sm">
+              <CardTitle className="flex items-center space-x-2 text-lg">
                 <i className="fas fa-chart-bar text-green-600"></i>
-                <span>Test Results</span>
+                <span>Newman Test Report</span>
               </CardTitle>
-              <div className="flex items-center space-x-2 text-xs text-gray-500">
-                <i className="fas fa-clock"></i>
-                <span>Last executed: {latestExecution ? new Date((latestExecution as any).completedAt).toLocaleString() : 'Unknown'}</span>
+              <div className="flex items-center space-x-4">
+                <Badge variant="outline" className="flex items-center space-x-2">
+                  <i className="fas fa-cog"></i>
+                  <span>Iterations: {iterations}</span>
+                </Badge>
+                <Badge variant="outline" className="flex items-center space-x-2">
+                  <i className="fas fa-clock"></i>
+                  <span>Delay: {timeDelay}ms</span>
+                </Badge>
+                <div className="flex items-center space-x-2 text-xs text-gray-500">
+                  <i className="fas fa-calendar"></i>
+                  <span>Last executed: {latestExecution ? new Date((latestExecution as any).completedAt).toLocaleString() : 'Unknown'}</span>
+                </div>
               </div>
             </div>
           </CardHeader>
           <CardContent className="p-0">
             <div 
               className="w-full overflow-auto"
-              style={{ height: '75vh', maxHeight: '750px' }}
+              style={{ height: '80vh', maxHeight: '800px' }}
               dangerouslySetInnerHTML={{ __html: htmlReport }}
               data-testid="newman-report"
             />
@@ -236,29 +295,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
         </Card>
       )}
 
-      {/* No Report State - Always show when no tests have been run */}
-      {!showCachedResults && !isExecuting && (
-        <Card>
-          <CardContent className="text-center py-12">
-            <i className="fas fa-play-circle text-6xl text-gray-300 mb-4"></i>
-            <h3 className="text-xl font-semibold text-gray-700 mb-2">
-              No Previous Results
-            </h3>
-            <p className="text-gray-500 mb-6">
-              Click "Run Tests" to execute your test collection and view the detailed Newman report.
-            </p>
-            <Button 
-              onClick={handleRunTests}
-              disabled={isExecuting || executeMutation.isPending}
-              className="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white px-8 py-3"
-              data-testid="button-run-tests-empty"
-            >
-              <i className="fas fa-rocket mr-2"></i>
-              Start Test Execution
-            </Button>
-          </CardContent>
-        </Card>
-      )}
+
     </div>
   );
 }
