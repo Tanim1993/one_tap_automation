@@ -86,20 +86,13 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
     },
   });
 
-  // Check if execution is complete and has HTML report
+  // Check if execution is complete and has HTML report (only when user initiated test)
   useEffect(() => {
-    if (latestExecution && (latestExecution as any).status === 'completed' && (latestExecution as any).htmlReport) {
+    if (showCachedResults && latestExecution && (latestExecution as any).status === 'completed' && (latestExecution as any).htmlReport) {
       setIsExecuting(false);
       setHtmlReport((latestExecution as any).htmlReport);
     }
-  }, [latestExecution, isExecuting]);
-
-  // Only load cached report when user runs test for first time
-  useEffect(() => {
-    if (showCachedResults && latestExecution && (latestExecution as any).status === 'completed' && (latestExecution as any).htmlReport && !htmlReport) {
-      setHtmlReport((latestExecution as any).htmlReport);
-    }
-  }, [latestExecution, showCachedResults]);
+  }, [latestExecution, isExecuting, showCachedResults]);
 
   const handleRunTests = () => {
     setHtmlReport("");
@@ -188,8 +181,8 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
         </Card>
       )}
 
-      {/* No Report State */}
-      {!htmlReport && !isExecuting && (
+      {/* No Report State - Always show when no tests have been run */}
+      {!showCachedResults && !isExecuting && (
         <Card>
           <CardContent className="text-center py-12">
             <i className="fas fa-play-circle text-6xl text-gray-300 mb-4"></i>
