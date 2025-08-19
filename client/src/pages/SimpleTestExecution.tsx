@@ -277,6 +277,39 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                   <i className="fas fa-clock"></i>
                   <span>Delay: {timeDelay}ms</span>
                 </Badge>
+                <Button 
+                  onClick={() => {
+                    const blob = new Blob([htmlReport], { type: 'text/html' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `newman-report-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.html`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                  }}
+                  variant="outline"
+                  size="sm"
+                  className="px-4 bg-green-50 hover:bg-green-100 border-green-200 text-green-700"
+                  data-testid="button-download-report"
+                >
+                  <i className="fas fa-download mr-2"></i>
+                  Download Report
+                </Button>
+                <Button 
+                  onClick={() => {
+                    setShowCachedResults(false);
+                    setShowRunConfiguration(true);
+                    setHtmlReport("");
+                  }}
+                  variant="outline"
+                  size="sm"
+                  className="px-4"
+                >
+                  <i className="fas fa-arrow-left mr-2"></i>
+                  New Test Run
+                </Button>
                 <div className="flex items-center space-x-2 text-xs text-gray-500">
                   <i className="fas fa-calendar"></i>
                   <span>Last executed: {latestExecution ? new Date((latestExecution as any).completedAt).toLocaleString() : 'Unknown'}</span>

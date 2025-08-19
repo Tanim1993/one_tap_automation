@@ -45,6 +45,8 @@ Preferred communication style: Simple, everyday language.
 ✓ **Loading Animation**: Dynamic status showing selected configuration during execution
 ✓ **Results Display**: Full-screen Newman htmlextra report with working tabs
 ✓ **Parameter Tracking**: Display selected iterations and delay in report header
+✓ **Report Download**: One-click download of complete HTML report with timestamp filename
+✓ **Test Re-execution**: Easy "New Test Run" button to configure and run different test scenarios
 
 ## System Architecture
 
