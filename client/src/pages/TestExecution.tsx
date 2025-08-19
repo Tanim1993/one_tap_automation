@@ -239,7 +239,8 @@ export default function TestExecution() {
               (window as any).__selectedTestIndices = config.selectedTests;
               console.log('Stored selected indices:', config.selectedTests);
               
-              executeMutation.mutate();
+              // Pass selected tests to backend
+              executeMutation.mutate({ selectedTests: config.selectedTests } as any);
             }}
             onToggleTest={(index) => {
               toast({

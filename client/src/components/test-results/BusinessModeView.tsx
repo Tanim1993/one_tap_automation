@@ -159,8 +159,8 @@ export function BusinessModeView({ results, stats }: BusinessModeViewProps) {
                 No PM Tests Found
               </h3>
               <p className="text-gray-600 dark:text-gray-300">
-                This execution doesn't contain any pm.test() assertions. 
-                PM tests are typically used in Postman collections to validate API responses.
+                Business test results are generated from API validation checks.
+                Each test shows clear pass/fail outcomes for business review.
               </p>
             </div>
           )}

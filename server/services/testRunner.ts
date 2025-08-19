@@ -43,13 +43,48 @@ class TestRunner {
     }
   }
 
-  async executeTest(executionId: string, project: ProjectWithAssignments): Promise<TestResults> {
+  private filterCollectionBySelectedTests(collection: any, selectedIndices: number[]): any {
+    if (!collection.item || !Array.isArray(collection.item)) {
+      return collection;
+    }
+
+    // Extract items based on selected indices
+    const allItems: any[] = [];
+    const extractItems = (items: any[]) => {
+      items.forEach(item => {
+        if (item.item) {
+          // It's a folder, recurse into it
+          extractItems(item.item);
+        } else {
+          // It's a request
+          allItems.push(item);
+        }
+      });
+    };
+    
+    extractItems(collection.item);
+    
+    // Filter to only selected items
+    const selectedItems = selectedIndices
+      .map(index => allItems[index])
+      .filter(Boolean);
+
+    console.log(`Filtered collection from ${allItems.length} to ${selectedItems.length} tests`);
+
+    // Return modified collection with only selected items
+    return {
+      ...collection,
+      item: selectedItems
+    };
+  }
+
+  async executeTest(executionId: string, project: ProjectWithAssignments, selectedTests?: number[]): Promise<TestResults> {
     const startTime = Date.now();
 
     try {
       switch (project.testingTool) {
         case 'postman':
-          return await this.executePostmanTest(project);
+          return await this.executePostmanTest(project, selectedTests);
         case 'playwright':
           return await this.executePlaywrightTest(project);
         case 'selenium':
@@ -63,16 +98,23 @@ class TestRunner {
     }
   }
 
-  private async executePostmanTest(project: ProjectWithAssignments): Promise<TestResults> {
+  private async executePostmanTest(project: ProjectWithAssignments, selectedTests?: number[]): Promise<TestResults> {
     const startTime = Date.now();
 
     if (!project.configuration) {
       throw new Error('No Postman collection configuration provided');
     }
 
+    // Filter collection to only include selected tests if specified
+    let collectionToRun = project.configuration;
+    if (selectedTests && selectedTests.length > 0) {
+      console.log('Filtering collection to selected tests:', selectedTests);
+      collectionToRun = this.filterCollectionBySelectedTests(project.configuration, selectedTests);
+    }
+
     // Create temporary files
     const collectionPath = await this.createTempFile(
-      JSON.stringify(project.configuration),
+      JSON.stringify(collectionToRun),
       'json'
     );
 
