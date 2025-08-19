@@ -140,12 +140,16 @@ class TestRunner {
       console.log('Collection path exists:', fsSync.existsSync(collectionPath));
       console.log('Environment path exists:', environmentPath ? fsSync.existsSync(environmentPath) : 'No environment file');
 
-      // Use Newman Node.js API with simple JSON and generate HTML manually
+      // Use Newman Node.js API with optimized settings for large collections
       const newmanOptions: any = {
         collection: collectionPath,
         reporters: ['json'],
         insecure: true,
-        timeout: 30000
+        timeout: 300000, // 5 minutes for large collections
+        timeoutRequest: 10000, // 10 seconds per request
+        timeoutScript: 5000, // 5 seconds for scripts
+        bail: false, // Don't stop on first failure
+        suppressExitCode: true // Don't exit on errors
       };
 
       if (environmentPath) {

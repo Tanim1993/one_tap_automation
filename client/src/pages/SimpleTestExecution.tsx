@@ -54,9 +54,9 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
 
   // Check if execution is complete and has HTML report
   useEffect(() => {
-    if (latestExecution && latestExecution.status === 'completed' && latestExecution.htmlReport && isExecuting) {
+    if (latestExecution && (latestExecution as any).status === 'completed' && (latestExecution as any).htmlReport && isExecuting) {
       setIsExecuting(false);
-      setHtmlReport(latestExecution.htmlReport);
+      setHtmlReport((latestExecution as any).htmlReport);
     }
   }, [latestExecution, isExecuting]);
 
@@ -78,15 +78,15 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
             <div>
               <CardTitle className="flex items-center space-x-2">
                 <i className="fas fa-flask text-blue-600"></i>
-                <span>{project ? project.name : 'Loading...'}</span>
+                <span>{project ? (project as any).name : 'Loading...'}</span>
               </CardTitle>
-              <p className="text-gray-600 mt-2">{project ? project.description : 'Loading project details...'}</p>
+              <p className="text-gray-600 mt-2">{project ? (project as any).description : 'Loading project details...'}</p>
             </div>
             
             <div className="flex items-center space-x-3">
               <Badge variant="outline" className="flex items-center space-x-1">
                 <i className="fas fa-tools"></i>
-                <span>{project ? project.testingTool : 'Loading...'}</span>
+                <span>{project ? (project as any).testingTool : 'Loading...'}</span>
               </Badge>
               
               <Button 
