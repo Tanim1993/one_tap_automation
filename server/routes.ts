@@ -358,9 +358,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const projectId = req.params.id;
       
-      // Extract selected tests from request body
+      // Extract parameters from request body
       const selectedTests = req.body?.selectedTests || null;
+      const iterations = req.body?.iterations || 1;
+      const delayRequest = req.body?.delayRequest || 0;
       console.log('Selected tests received:', selectedTests);
+      console.log('Iterations:', iterations, 'Delay:', delayRequest);
 
       // Get project details
       const project = await storage.getProject(projectId);
@@ -381,8 +384,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         status: 'running',
       });
 
-      // Execute test asynchronously with selected tests
-      testRunner.executeTest(execution.id, project, selectedTests)
+      // Execute test asynchronously with selected tests and parameters
+      testRunner.executeTest(execution.id, project, selectedTests, iterations, delayRequest)
         .then(async (results) => {
           console.log('Test execution completed successfully:', results);
           await storage.updateTestExecution(execution.id, {

@@ -87,13 +87,13 @@ class TestRunner {
     };
   }
 
-  async executeTest(executionId: string, project: ProjectWithAssignments, selectedTests?: number[]): Promise<TestResults> {
+  async executeTest(executionId: string, project: ProjectWithAssignments, selectedTests?: number[], iterations?: number, delayRequest?: number): Promise<TestResults> {
     const startTime = Date.now();
 
     try {
       switch (project.testingTool) {
         case 'postman':
-          return await this.executePostmanTest(project, selectedTests);
+          return await this.executePostmanTest(project, selectedTests, iterations, delayRequest);
         case 'playwright':
           return await this.executePlaywrightTest(project);
         case 'selenium':
@@ -107,7 +107,7 @@ class TestRunner {
     }
   }
 
-  private async executePostmanTest(project: ProjectWithAssignments, selectedTests?: number[]): Promise<TestResults> {
+  private async executePostmanTest(project: ProjectWithAssignments, selectedTests?: number[], iterations = 1, delayRequest = 0): Promise<TestResults> {
     const startTime = Date.now();
     let reportPath: string | undefined;
 
@@ -146,9 +146,9 @@ class TestRunner {
     try {
       // Try multiple possible environment file names
       const possibleEnvFiles = [
+        'stage.postman_environment.json',
         'stage.postman_environment_1755444755695.json',
-        'TeleCash Environment.postman_environment.json',
-        'stage.postman_environment.json'
+        'TeleCash Environment.postman_environment.json'
       ];
       
       for (const envFile of possibleEnvFiles) {
@@ -208,8 +208,8 @@ class TestRunner {
         timeoutScript: 5000, // 5 seconds for scripts
         bail: false, // Don't stop on first failure
         suppressExitCode: true, // Don't exit on errors
-        iterationCount: 1, // Will be updated from request
-        delayRequest: 0 // Will be updated from request
+        iterationCount: iterations,
+        delayRequest: delayRequest
       };
 
       if (environmentPath) {
