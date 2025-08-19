@@ -140,17 +140,29 @@ class TestRunner {
       'json'
     );
 
-    // Use the actual TeleCash environment file
+    // Find and use the actual TeleCash environment file
     let environmentPath: string | undefined;
     try {
-      const envPath = path.join(process.cwd(), 'attached_assets', 'stage.postman_environment_1755444755695.json');
-      console.log('Loading TeleCash environment from:', envPath);
+      // Try multiple possible environment file names
+      const possibleEnvFiles = [
+        'stage.postman_environment_1755444755695.json',
+        'TeleCash Environment.postman_environment.json',
+        'stage.postman_environment.json'
+      ];
       
-      if (fsSync.existsSync(envPath)) {
-        environmentPath = envPath; // Use the file directly instead of creating temp file
-        console.log('Successfully loaded TeleCash environment file');
-      } else {
-        console.log('TeleCash environment file not found, proceeding without environment');
+      for (const envFile of possibleEnvFiles) {
+        const envPath = path.join(process.cwd(), 'attached_assets', envFile);
+        console.log('Checking for environment file:', envPath);
+        
+        if (fsSync.existsSync(envPath)) {
+          environmentPath = envPath;
+          console.log('Successfully found TeleCash environment file:', envFile);
+          break;
+        }
+      }
+      
+      if (!environmentPath) {
+        console.log('No TeleCash environment file found, proceeding without environment');
       }
     } catch (error) {
       console.error('Failed to load TeleCash environment:', error);
@@ -1068,10 +1080,34 @@ function toggleTheme() {
 
 // Make tabs functional
 $(document).ready(function() {
+    console.log('Initializing Newman report tabs...');
+    
+    // Initialize Bootstrap tabs
     $('.nav-pills a').on('click', function (e) {
         e.preventDefault();
+        console.log('Tab clicked:', $(this).attr('href'));
         $(this).tab('show');
     });
+    
+    // Ensure tabs work without Bootstrap JS if needed
+    $('.nav-pills a').click(function(e) {
+        e.preventDefault();
+        
+        // Remove active class from all tabs and content
+        $('.nav-pills .nav-link').removeClass('active');
+        $('.tab-pane').removeClass('show active');
+        
+        // Add active class to clicked tab
+        $(this).addClass('active');
+        
+        // Show corresponding content
+        const targetId = $(this).attr('href');
+        $(targetId).addClass('show active');
+        
+        console.log('Manual tab switch to:', targetId);
+    });
+    
+    console.log('Newman report tabs initialized successfully');
 });
 </script>
 </body>
