@@ -12,6 +12,13 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (August 19, 2025)
 
+### File Usage System Fixed (August 19, 2025 - 1:25 PM)
+✓ **CRITICAL FIX**: Test runner now uses actual uploaded files from admin project creation
+✓ **Database Integration**: Configuration and environment files are read from database storage
+✓ **No More Hardcoded Files**: Eliminated dependency on static files in attached_assets
+✓ **Proper File Flow**: Admin uploads → Database storage → Test execution with uploaded files
+✓ **Environment Variables**: Database environment variables converted to Postman format automatically
+
 ### Complete Design Revamp - Multi-Step Flow
 ✓ **Step 1**: Project selection screen with "Enter Project" button
 ✓ **Step 2**: Test configuration with iterations (1-5) and delay options (0ms-2000ms)  
@@ -31,6 +38,9 @@ Preferred communication style: Simple, everyday language.
 ✓ Fixed Newman configuration issues causing 'dashboard' file not found errors
 ✓ Eliminated application instability from failed Newman reporter initialization
 ✓ Corrected frontend API parameter ordering in queryClient.ts
+✓ **MAJOR FIX**: System now uses uploaded project files instead of hardcoded assets
+✓ Fixed test runner to read configuration and environment from database uploads
+✓ Proper file usage - no more static file dependencies
 
 ### Newman Test Execution Improvements
 ✓ **Proper newman-reporter-htmlextra integration** with all options configured

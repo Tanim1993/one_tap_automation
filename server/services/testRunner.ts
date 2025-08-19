@@ -111,22 +111,19 @@ class TestRunner {
     const startTime = Date.now();
     let reportPath: string | undefined;
 
-    // Use the actual TeleCash collection file instead of database configuration
+    // Use the uploaded configuration from database
     let collectionToRun;
     try {
-      const collectionPath = path.join(process.cwd(), 'attached_assets', 'TeleCash Automation Stage.postman_collection_1755444718604.json');
-      console.log('Loading TeleCash collection from:', collectionPath);
-      
-      if (!fsSync.existsSync(collectionPath)) {
-        throw new Error('TeleCash collection file not found at: ' + collectionPath);
+      if (!project.configuration) {
+        throw new Error('No test configuration found for this project. Please upload a Postman collection file.');
       }
       
-      const collectionContent = await fs.readFile(collectionPath, 'utf8');
-      collectionToRun = JSON.parse(collectionContent);
-      console.log('Successfully loaded TeleCash collection with', collectionToRun.item?.length || 0, 'top-level items');
+      console.log('Loading collection from database configuration for project:', project.name);
+      collectionToRun = project.configuration;
+      console.log('Successfully loaded collection with', collectionToRun.item?.length || 0, 'top-level items');
     } catch (error) {
-      console.error('Failed to load TeleCash collection:', error);
-      throw new Error('Failed to load TeleCash collection file: ' + (error as Error).message);
+      console.error('Failed to load project configuration:', error);
+      throw new Error('Failed to load project configuration: ' + (error as Error).message);
     }
 
     // Filter collection to only include selected tests if specified
@@ -141,32 +138,32 @@ class TestRunner {
       'json'
     );
 
-    // Find and use the actual TeleCash environment file
+    // Use the uploaded environment variables from database
     let environmentPath: string | undefined;
     try {
-      // Try multiple possible environment file names
-      const possibleEnvFiles = [
-        'stage.postman_environment.json',
-        'stage.postman_environment_1755444755695.json',
-        'TeleCash Environment.postman_environment.json'
-      ];
-      
-      for (const envFile of possibleEnvFiles) {
-        const envPath = path.join(process.cwd(), 'attached_assets', envFile);
-        console.log('Checking for environment file:', envPath);
+      if (project.environmentVariables && Object.keys(project.environmentVariables).length > 0) {
+        console.log('Using environment variables from database for project:', project.name);
         
-        if (fsSync.existsSync(envPath)) {
-          environmentPath = envPath;
-          console.log('Successfully found TeleCash environment file:', envFile);
-          break;
-        }
-      }
-      
-      if (!environmentPath) {
-        console.log('No TeleCash environment file found, proceeding without environment');
+        // Convert database environment variables to Postman environment format
+        const postmanEnvironment = {
+          id: `${project.id}-environment`,
+          name: `${project.name} Environment`,
+          values: Object.entries(project.environmentVariables).map(([key, value]) => ({
+            key,
+            value: value.toString(),
+            enabled: true
+          })),
+          _postman_variable_scope: "environment"
+        };
+        
+        // Create temporary environment file
+        environmentPath = await this.createTempFile(JSON.stringify(postmanEnvironment), 'json');
+        console.log('Successfully created environment file from database variables');
+      } else {
+        console.log('No environment variables found in database, proceeding without environment');
       }
     } catch (error) {
-      console.error('Failed to load TeleCash environment:', error);
+      console.error('Failed to create environment from database:', error);
       console.log('Proceeding without environment file');
     }
 
@@ -214,6 +211,9 @@ class TestRunner {
 
       if (environmentPath) {
         newmanOptions.environment = environmentPath;
+        console.log('Newman will use environment file:', environmentPath);
+      } else {
+        console.log('Newman will run without environment variables');
       }
 
       // Execute Newman programmatically with htmlextra reporter
