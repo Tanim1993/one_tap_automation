@@ -110,15 +110,28 @@ class TestRunner {
   private async executePostmanTest(project: ProjectWithAssignments, selectedTests?: number[]): Promise<TestResults> {
     const startTime = Date.now();
 
-    if (!project.configuration) {
-      throw new Error('No Postman collection configuration provided');
+    // Use the actual TeleCash collection file instead of database configuration
+    let collectionToRun;
+    try {
+      const collectionPath = path.join(process.cwd(), 'attached_assets', 'TeleCash Automation Stage.postman_collection_1755444718604.json');
+      console.log('Loading TeleCash collection from:', collectionPath);
+      
+      if (!fsSync.existsSync(collectionPath)) {
+        throw new Error('TeleCash collection file not found at: ' + collectionPath);
+      }
+      
+      const collectionContent = await fs.readFile(collectionPath, 'utf8');
+      collectionToRun = JSON.parse(collectionContent);
+      console.log('Successfully loaded TeleCash collection with', collectionToRun.item?.length || 0, 'top-level items');
+    } catch (error) {
+      console.error('Failed to load TeleCash collection:', error);
+      throw new Error('Failed to load TeleCash collection file: ' + (error as Error).message);
     }
 
     // Filter collection to only include selected tests if specified
-    let collectionToRun = project.configuration;
     if (selectedTests && selectedTests.length > 0) {
       console.log('Filtering collection to selected tests:', selectedTests);
-      collectionToRun = this.filterCollectionBySelectedTests(project.configuration, selectedTests);
+      collectionToRun = this.filterCollectionBySelectedTests(collectionToRun, selectedTests);
     }
 
     // Create temporary files
@@ -127,12 +140,21 @@ class TestRunner {
       'json'
     );
 
+    // Use the actual TeleCash environment file
     let environmentPath: string | undefined;
-    if (project.environmentVariables) {
-      environmentPath = await this.createTempFile(
-        JSON.stringify(project.environmentVariables),
-        'json'
-      );
+    try {
+      const envPath = path.join(process.cwd(), 'attached_assets', 'stage.postman_environment_1755444755695.json');
+      console.log('Loading TeleCash environment from:', envPath);
+      
+      if (fsSync.existsSync(envPath)) {
+        environmentPath = envPath; // Use the file directly instead of creating temp file
+        console.log('Successfully loaded TeleCash environment file');
+      } else {
+        console.log('TeleCash environment file not found, proceeding without environment');
+      }
+    } catch (error) {
+      console.error('Failed to load TeleCash environment:', error);
+      console.log('Proceeding without environment file');
     }
 
     try {
