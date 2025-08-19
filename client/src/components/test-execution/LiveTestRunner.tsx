@@ -57,7 +57,7 @@ export function LiveTestRunner({ tests, currentTestIndex, isRunning, onStop }: L
 
   const passedCount = tests.filter(test => test.status === 'passed').length;
   const failedCount = tests.filter(test => test.status === 'failed').length;
-  const totalCount = tests.length;
+  const totalCount = (window as any).__selectedTestIndices?.length || tests.length;
 
   return (
     <Card>

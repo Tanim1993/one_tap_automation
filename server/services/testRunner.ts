@@ -48,28 +48,36 @@ class TestRunner {
       return collection;
     }
 
-    // Extract items based on selected indices
+    // Extract all test items from the collection (flatten folder structure)
     const allItems: any[] = [];
     const extractItems = (items: any[]) => {
       items.forEach(item => {
         if (item.item) {
           // It's a folder, recurse into it
           extractItems(item.item);
-        } else {
-          // It's a request
+        } else if (item.request) {
+          // It's a request item
           allItems.push(item);
         }
       });
     };
     
     extractItems(collection.item);
+    console.log(`Total items found: ${allItems.length}`);
+    console.log(`Selected indices: ${selectedIndices}`);
     
     // Filter to only selected items
     const selectedItems = selectedIndices
-      .map(index => allItems[index])
+      .map(index => {
+        if (index >= 0 && index < allItems.length) {
+          return allItems[index];
+        }
+        return null;
+      })
       .filter(Boolean);
 
     console.log(`Filtered collection from ${allItems.length} to ${selectedItems.length} tests`);
+    console.log(`Selected test names: ${selectedItems.map(item => item.name).join(', ')}`);
 
     // Return modified collection with only selected items
     return {
@@ -158,6 +166,7 @@ class TestRunner {
       });
 
       console.log('Newman result structure:', JSON.stringify(result, null, 2));
+      console.log('Selected tests applied:', selectedTests);
 
       const duration = Date.now() - startTime;
       const totalTests = result.run?.stats?.requests?.total || 0;

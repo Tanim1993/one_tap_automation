@@ -239,6 +239,31 @@ export default function TestExecution() {
               (window as any).__selectedTestIndices = config.selectedTests;
               console.log('Stored selected indices:', config.selectedTests);
               
+              // Initialize live tests with only selected tests
+              const testItems: any[] = [];
+              if ((project as any)?.configuration?.item) {
+                const parseItems = (items: any[]) => {
+                  items.forEach((item) => {
+                    if (item.item) {
+                      parseItems(item.item);
+                    } else {
+                      testItems.push({
+                        name: item.name || 'Unnamed Test',
+                        method: item.request?.method || 'GET',
+                        url: item.request?.url?.raw || item.request?.url || '',
+                        status: 'pending'
+                      });
+                    }
+                  });
+                };
+                parseItems((project as any).configuration.item);
+              }
+              
+              // Set live tests to only selected tests
+              const selectedTestItems = config.selectedTests.map(index => testItems[index]).filter(Boolean);
+              setLiveTests(selectedTestItems);
+              console.log('Live tests set to selected:', selectedTestItems.length);
+              
               // Pass selected tests to backend
               executeMutation.mutate({ selectedTests: config.selectedTests } as any);
             }}
@@ -257,7 +282,7 @@ export default function TestExecution() {
             <LoadingStates
               stage="running"
               progress={Math.min(95, (currentTestIndex / Math.max(liveTests.length, 1)) * 100)}
-              currentStep={liveTests.length > 0 ? `Executing test ${currentTestIndex + 1} of ${liveTests.length}: ${liveTests[currentTestIndex]?.name || 'Running test...'}` : 'Preparing test environment...'}
+              currentStep={`Executing ${(window as any).__selectedTestIndices?.length || liveTests.length} selected tests...`}
               animated={true}
             />
             
