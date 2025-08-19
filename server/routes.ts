@@ -437,6 +437,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get all user executions for history
+  app.get('/api/user/executions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const executions = await storage.getUserTestExecutionsWithProjects(userId);
+      res.json(executions);
+    } catch (error) {
+      console.error('Error fetching user executions:', error);
+      res.status(500).json({ message: 'Failed to fetch executions' });
+    }
+  });
+
   app.get('/api/user/executions/:id', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
@@ -453,6 +465,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error fetching execution:', error);
       res.status(500).json({ message: 'Failed to fetch execution' });
+    }
+  });
+
+  // Download execution report
+  app.get('/api/user/executions/:id/report', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const executionId = req.params.id;
+
+      const executions = await storage.getUserTestExecutions(userId);
+      const execution = executions.find(e => e.id === executionId);
+
+      if (!execution) {
+        return res.status(404).json({ message: 'Execution not found' });
+      }
+
+      if (!execution.htmlReport) {
+        return res.status(404).json({ message: 'Report not available' });
+      }
+
+      res.setHeader('Content-Type', 'text/html');
+      res.setHeader('Content-Disposition', 'attachment; filename="test-report.html"');
+      res.send(execution.htmlReport);
+    } catch (error) {
+      console.error('Error downloading report:', error);
+      res.status(500).json({ message: 'Failed to download report' });
     }
   });
 

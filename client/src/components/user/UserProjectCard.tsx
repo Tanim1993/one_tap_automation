@@ -112,6 +112,8 @@ export default function UserProjectCard({ project }: UserProjectCardProps) {
   const formatLastRun = (date?: Date | string | null) => {
     if (!date) return 'Never run';
     const runDate = new Date(date);
+    if (isNaN(runDate.getTime())) return 'Never run';
+    
     const now = new Date();
     const diffMs = now.getTime() - runDate.getTime();
     const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
@@ -130,7 +132,7 @@ export default function UserProjectCard({ project }: UserProjectCardProps) {
       <Card className="border border-gray-200 shadow-sm" data-testid={`card-project-${project.id}`}>
         <CardContent className="p-6">
           <div className="flex items-start justify-between mb-4">
-            <div className="flex items-start space-x-4">
+            <div className="flex items-start space-x-4 flex-1">
               <div className="w-12 h-12 bg-primary bg-opacity-10 rounded-lg flex items-center justify-center flex-shrink-0">
                 <i className="fas fa-project-diagram text-primary text-lg"></i>
               </div>
@@ -153,15 +155,28 @@ export default function UserProjectCard({ project }: UserProjectCardProps) {
                 </div>
               </div>
             </div>
-            <span 
-              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(currentStatus || 'pending')}`}
-              data-testid={`badge-status-${project.id}`}
-            >
-              <div className={`w-1.5 h-1.5 ${currentStatus === 'completed' ? 'bg-success' : currentStatus === 'failed' ? 'bg-error' : currentStatus === 'running' ? 'bg-blue-500' : 'bg-gray-400'} rounded-full mr-1.5`}>
-                <i className={`${getStatusIcon(currentStatus || 'pending')} text-xs`}></i>
-              </div>
-              {getStatusText(currentStatus || 'pending')}
-            </span>
+            
+            {/* Enter button in the middle right */}
+            <div className="flex items-center space-x-4">
+              <Button
+                onClick={() => navigate(`/test/${project.id}`)}
+                size="sm"
+                className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white border-0 shadow-md hover:shadow-lg transition-all duration-200"
+                data-testid={`button-enter-${project.id}`}
+              >
+                <i className="fas fa-arrow-right mr-2"></i>
+                Enter
+              </Button>
+              
+              {/* Status badge */}
+              <span 
+                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(currentStatus || 'pending')}`}
+                data-testid={`badge-status-${project.id}`}
+              >
+                <i className={`${getStatusIcon(currentStatus || 'pending')} mr-1.5`}></i>
+                {getStatusText(currentStatus || 'pending')}
+              </span>
+            </div>
           </div>
 
           {/* Error Display */}
@@ -190,33 +205,7 @@ export default function UserProjectCard({ project }: UserProjectCardProps) {
             </div>
           )}
 
-          {/* Actions */}
-          <div className="flex justify-between items-center">
-            <Button
-              onClick={() => navigate(`/test/${project.id}`)}
-              size="sm"
-              data-testid={`button-enter-${project.id}`}
-            >
-              <i className="fas fa-arrow-right mr-2"></i>
-              Enter
-            </Button>
-            
-            <Button
-              onClick={() => {
-                toast({
-                  title: "Retry Test",
-                  description: "Starting new test execution...",
-                });
-                navigate(`/test/${project.id}`);
-              }}
-              variant="outline"
-              size="sm"
-              data-testid={`button-retry-${project.id}`}
-            >
-              <i className="fas fa-refresh mr-2"></i>
-              Retry Test
-            </Button>
-          </div>
+
         </CardContent>
       </Card>
 

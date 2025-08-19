@@ -12,6 +12,8 @@ import SimpleTestExecution from "@/pages/SimpleTestExecution";
 import TestHistory from "@/pages/TestHistory";
 import TestToolsIntegration from "@/pages/TestToolsIntegration";
 import AllHistory from "@/pages/AllHistory";
+import History from "@/pages/History";
+import ReportViewer from "@/pages/ReportViewer";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -42,7 +44,8 @@ function Router() {
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/test/:projectId" component={SimpleTestExecution} />
           <Route path="/history/:projectId" component={TestHistory} />
-          <Route path="/history" component={AllHistory} />
+          <Route path="/history" component={History} />
+          <Route path="/report/:executionId" component={({ executionId }: { executionId: string }) => <ReportViewer executionId={executionId} />} />
           <Route path="/tools" component={TestToolsIntegration} />
         </>
       )}

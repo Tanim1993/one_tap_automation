@@ -46,6 +46,8 @@ export interface IStorage {
   updateTestExecution(id: string, execution: Partial<InsertTestExecution>): Promise<TestExecution>;
   getTestExecutions(projectId: string): Promise<TestExecution[]>;
   getUserTestExecutions(userId: string): Promise<TestExecution[]>;
+  getUserTestExecutionsWithProjects(userId: string): Promise<any[]>;
+  getLatestTestExecution(projectId: string): Promise<TestExecution | undefined>;
   
   // Statistics
   getAdminStats(): Promise<{
@@ -72,8 +74,7 @@ export interface IStorage {
   createExportHistory(exportData: InsertExportHistory): Promise<ExportHistory>;
   getExportHistory(userId: string): Promise<ExportHistory[]>;
   
-  // Enhanced test execution with metadata
-  getLatestExecution(projectId: string): Promise<TestExecution | undefined>;
+
 }
 
 export class DatabaseStorage implements IStorage {
@@ -330,6 +331,24 @@ export class DatabaseStorage implements IStorage {
       .from(testExecutions)
       .where(eq(testExecutions.userId, userId))
       .orderBy(desc(testExecutions.startedAt));
+  }
+
+  async getUserTestExecutionsWithProjects(userId: string): Promise<any[]> {
+    const executions = await db
+      .select({
+        execution: testExecutions,
+        project: projects,
+      })
+      .from(testExecutions)
+      .leftJoin(projects, eq(testExecutions.projectId, projects.id))
+      .where(eq(testExecutions.userId, userId))
+      .orderBy(desc(testExecutions.startedAt));
+
+    return executions.map(row => ({
+      ...row.execution,
+      projectName: row.project?.name,
+      project: row.project,
+    }));
   }
 
   // Statistics
