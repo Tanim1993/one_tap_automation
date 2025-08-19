@@ -150,6 +150,61 @@ export const exportHistoryRelations = relations(exportHistory, ({ one }) => ({
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
 
+// Notification system tables
+export const notificationSettings = pgTable("notification_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  
+  // Email settings
+  emailEnabled: varchar("email_enabled").default("true"), // "true" | "false"
+  emailAddress: varchar("email_address"),
+  
+  // WhatsApp settings  
+  whatsappEnabled: varchar("whatsapp_enabled").default("false"),
+  whatsappNumber: varchar("whatsapp_number"),
+  
+  // Teams settings
+  teamsEnabled: varchar("teams_enabled").default("false"),
+  teamsWebhookUrl: varchar("teams_webhook_url"),
+  teamsChannelName: varchar("teams_channel_name"),
+  
+  // Notification preferences
+  testCompletionEnabled: varchar("test_completion_enabled").default("true"),
+  testFailureEnabled: varchar("test_failure_enabled").default("true"),
+  dailySummaryEnabled: varchar("daily_summary_enabled").default("false"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const notifications = pgTable("notifications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  projectId: varchar("project_id").references(() => projects.id),
+  executionId: varchar("execution_id").references(() => testExecutions.id),
+  
+  type: varchar("type").notNull(), // "test_completion" | "test_failure" | "daily_summary"
+  title: varchar("title").notNull(),
+  message: varchar("message").notNull(),
+  
+  // Delivery status
+  emailSent: varchar("email_sent").default("false"),
+  whatsappSent: varchar("whatsapp_sent").default("false"),
+  teamsSent: varchar("teams_sent").default("false"),
+  
+  // Error tracking
+  emailError: varchar("email_error"),
+  whatsappError: varchar("whatsapp_error"),
+  teamsError: varchar("teams_error"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export type NotificationSettings = typeof notificationSettings.$inferSelect;
+export type InsertNotificationSettings = typeof notificationSettings.$inferInsert;
+export type Notification = typeof notifications.$inferSelect;
+export type InsertNotification = typeof notifications.$inferInsert;
+
 export const insertProjectSchema = createInsertSchema(projects).omit({
   id: true,
   createdAt: true,
