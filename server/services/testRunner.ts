@@ -473,6 +473,57 @@ body {
   color: var(--text-color);
 }
 
+/* Responsive Design */
+@media (max-width: 768px) {
+  .container {
+    padding: 10px;
+    margin: 10px;
+  }
+  
+  .display-2 {
+    font-size: 2rem !important;
+  }
+  
+  .display-1 {
+    font-size: 2.5rem !important;
+  }
+  
+  .col-lg-3 {
+    margin-bottom: 15px;
+  }
+  
+  .nav-pills {
+    flex-direction: column;
+  }
+  
+  .nav-pills .nav-item {
+    margin-bottom: 5px;
+    width: 100%;
+  }
+  
+  .table-responsive {
+    font-size: 0.875rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .display-2 {
+    font-size: 1.5rem !important;
+  }
+  
+  .display-1 {
+    font-size: 2rem !important;
+  }
+  
+  .card-body {
+    padding: 1rem;
+  }
+  
+  .fa-5x {
+    font-size: 3em !important;
+  }
+}
+
 body.theme-dark .card-header {
     background-color: #444;
 }
@@ -682,7 +733,7 @@ input:checked + .slider:before {
             </li>
             </ul>
         <div class="tab-content" id="pills-tabContent">
-            <div class="tab-pane fade show active" id="pills-summary" role="tabcard" aria-labelledby="pills-summary-tab">
+            <div class="tab-pane fade show active" id="pills-summary" role="tabpanel" aria-labelledby="pills-summary-tab">
 <div class="row">
   <div class="col-md-9 col-lg-12 main">
    <h1 class="display-2 text-center">Newman Run Dashboard</h1>
@@ -792,14 +843,15 @@ input:checked + .slider:before {
        Summary
       </div>
       <div class="card-body">
-       <table class="table table-striped">
-        <thead class="thead-light">
-         <tr>
-          <th>Summary Item</th>
-          <th class="text-center">Total</th>
-          <th class="text-center">Failed</th>
-         </tr>
-        </thead>
+       <div class="table-responsive">
+        <table class="table table-striped">
+         <thead class="thead-light">
+          <tr>
+           <th>Summary Item</th>
+           <th class="text-center">Total</th>
+           <th class="text-center">Failed</th>
+          </tr>
+         </thead>
         <tbody>
          <tr>
           <td><strong>Requests</strong></td>
@@ -828,6 +880,7 @@ input:checked + .slider:before {
          </tr>
         </tbody>
        </table>
+       </div>
       </div>
      </div>
     </div>
@@ -835,7 +888,124 @@ input:checked + .slider:before {
   </div>
  </div>
 </div>
-</div>
+
+            <!-- Total Requests Tab -->
+            <div class="tab-pane fade" id="pills-requests" role="tabpanel" aria-labelledby="pills-requests-tab">
+                <div class="container">
+                    <h2 class="text-center mb-4">Total Requests</h2>
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-header bg-success text-white">
+                                    <h5><i class="fa fa-list"></i> All Test Requests (${totalRequests})</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="table-responsive">
+                                        <table class="table table-striped">
+                                            <thead>
+                                                <tr>
+                                                    <th>#</th>
+                                                    <th>Request Name</th>
+                                                    <th>Method</th>
+                                                    <th>Status</th>
+                                                    <th>Response Time</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                ${executions.slice(0, 20).map((exec, index) => `
+                                                <tr class="${exec.response?.code >= 400 ? 'table-danger' : 'table-success'}">
+                                                    <td>${index + 1}</td>
+                                                    <td>${exec.item.name || 'Unnamed Request'}</td>
+                                                    <td><span class="badge badge-primary">${exec.request?.method || 'GET'}</span></td>
+                                                    <td><span class="badge ${exec.response?.code >= 400 ? 'badge-danger' : 'badge-success'}">${exec.response?.code || 'N/A'}</span></td>
+                                                    <td>${exec.response?.responseTime || 0}ms</td>
+                                                </tr>
+                                                `).join('')}
+                                                ${executions.length > 20 ? `<tr><td colspan="5" class="text-center text-muted">... and ${executions.length - 20} more requests</td></tr>` : ''}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Failed Tests Tab -->
+            <div class="tab-pane fade" id="pills-failed" role="tabpanel" aria-labelledby="pills-failed-tab">
+                <div class="container">
+                    <h2 class="text-center mb-4">Failed Tests</h2>
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-header bg-danger text-white">
+                                    <h5><i class="fa fa-bug"></i> Failed Requests (${failedRequests})</h5>
+                                </div>
+                                <div class="card-body">
+                                    ${failedRequests > 0 ? `
+                                    <div class="table-responsive">
+                                        <table class="table table-striped">
+                                            <thead>
+                                                <tr>
+                                                    <th>#</th>
+                                                    <th>Request Name</th>
+                                                    <th>Method</th>
+                                                    <th>Status Code</th>
+                                                    <th>Error Details</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                ${executions.filter(exec => exec.response?.code >= 400).map((exec, index) => `
+                                                <tr class="table-danger">
+                                                    <td>${index + 1}</td>
+                                                    <td>${exec.item.name || 'Unnamed Request'}</td>
+                                                    <td><span class="badge badge-primary">${exec.request?.method || 'GET'}</span></td>
+                                                    <td><span class="badge badge-danger">${exec.response?.code || 'N/A'}</span></td>
+                                                    <td class="text-truncate" style="max-width: 200px;">${exec.response?.stream?.toString() || 'No error details'}</td>
+                                                </tr>
+                                                `).join('')}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    ` : `
+                                    <div class="text-center py-5">
+                                        <i class="fa fa-check-circle text-success" style="font-size: 4rem;"></i>
+                                        <h3 class="text-success mt-3">All Tests Passed!</h3>
+                                        <p class="text-muted">No failed requests found in this execution.</p>
+                                    </div>
+                                    `}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Skipped Tests Tab -->
+            <div class="tab-pane fade" id="pills-skipped" role="tabpanel" aria-labelledby="pills-skipped-tab">
+                <div class="container">
+                    <h2 class="text-center mb-4">Skipped Tests</h2>
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-header bg-warning text-white">
+                                    <h5><i class="fa fa-forward"></i> Skipped Tests (${skippedTests})</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="text-center py-5">
+                                        <i class="fa fa-info-circle text-info" style="font-size: 4rem;"></i>
+                                        <h3 class="text-info mt-3">No Skipped Tests</h3>
+                                        <p class="text-muted">All tests were executed successfully.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
 </div>
 </div>
 <script src="https://code.jquery.com/jquery-3.3.1.slim.min.js"></script>
@@ -848,6 +1018,19 @@ function toggleTest(id) {
     }
 }
 
+function setTheme(themeName) {
+    localStorage.setItem('theme', themeName);
+    document.body.className = themeName;
+}
+
+function toggleTheme() {
+    if (localStorage.getItem('theme') === 'theme-light') {
+        setTheme('theme-dark');
+    } else {
+        setTheme('theme-light');
+    }
+}
+
 (function () {
     if (localStorage.getItem('theme') === 'theme-light') {
         setTheme('theme-light');
@@ -857,6 +1040,14 @@ function toggleTest(id) {
         document.getElementById('slider').checked = true;
     }
 })();
+
+// Make tabs functional
+$(document).ready(function() {
+    $('.nav-pills a').on('click', function (e) {
+        e.preventDefault();
+        $(this).tab('show');
+    });
+});
 </script>
 </body>
 </html>`;
