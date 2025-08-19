@@ -647,9 +647,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/user/exports', isAuthenticated, async (req, res) => {
+  app.get('/api/user/exports', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.claims?.sub;
       const exports = await storage.getExportHistory(userId);
       res.json(exports);
     } catch (error) {
@@ -679,9 +679,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Bulk export API for multiple executions
-  app.post('/api/user/export/bulk', isAuthenticated, async (req, res) => {
+  app.post('/api/user/export/bulk', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.claims?.sub;
       const { executionIds, format = 'json', includeMetadata = true, filters = {} } = req.body;
 
       if (!executionIds || !Array.isArray(executionIds)) {
