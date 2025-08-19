@@ -174,17 +174,39 @@ class TestRunner {
       console.log('Collection path exists:', fsSync.existsSync(collectionPath));
       console.log('Environment path exists:', environmentPath ? fsSync.existsSync(environmentPath) : 'No environment file');
 
-      // Use Newman Node.js API with optimized settings for large collections
+      // Create report file path
+      const reportPath = await this.createTempFile('', 'html');
+      
+      // Use Newman Node.js API with htmlextra reporter
       const newmanOptions: any = {
         collection: collectionPath,
-        reporters: ['json'],
+        reporters: ['htmlextra', 'json'],
+        reporter: {
+          htmlextra: {
+            export: reportPath,
+            title: 'TeleCash API Test Report',
+            timezone: 'UTC',
+            browserTitle: 'Newman Test Results',
+            darkTheme: false,
+            skipHeaders: 'Authorization,X-API-Key',
+            skipSensitiveData: true,
+            showOnlyFails: false,
+            noSyntaxHighlighting: false,
+            omitRequestBodies: false,
+            omitResponseBodies: false,
+            hideRequestBody: [],
+            hideResponseBody: [],
+            showEnvironmentData: true,
+            skipGlobalVars: false,
+            skipEnvironmentVars: false
+          }
+        },
         insecure: true,
         timeout: 300000, // 5 minutes for large collections
         timeoutRequest: 10000, // 10 seconds per request
         timeoutScript: 5000, // 5 seconds for scripts
         bail: false, // Don't stop on first failure
         suppressExitCode: true, // Don't exit on errors
-        // Newman run configuration
         iterationCount: 1, // Run once
         delayRequest: 0 // No delay between requests
       };
@@ -193,16 +215,40 @@ class TestRunner {
         newmanOptions.environment = environmentPath;
       }
 
-      // Execute Newman programmatically
+      // Execute Newman programmatically with htmlextra reporter
       const result = await new Promise<any>((resolve, reject) => {
-        newman.run(newmanOptions, (err, summary) => {
+        newman.run(newmanOptions, async (err, summary) => {
           if (err) {
             console.error('Newman execution error:', err);
             reject(err);
-          } else {
-            console.log('Newman execution completed successfully');
-            resolve(summary);
+            return;
           }
+          
+          console.log('Newman execution completed successfully');
+          console.log('Summary stats:', {
+            total: summary.run?.stats?.requests?.total || 0,
+            failed: summary.run?.stats?.requests?.failed || 0,
+            assertions: summary.run?.stats?.assertions || {}
+          });
+          
+          // Read the generated htmlextra report
+          let htmlReport = '';
+          try {
+            if (fsSync.existsSync(reportPath)) {
+              htmlReport = await fs.readFile(reportPath, 'utf8');
+              console.log('Successfully read Newman htmlextra report, length:', htmlReport.length);
+            } else {
+              console.error('Newman htmlextra report file not found at:', reportPath);
+              throw new Error('Newman htmlextra report not generated');
+            }
+          } catch (readError) {
+            console.error('Error reading Newman htmlextra report:', readError);
+            // Fallback to custom report only if htmlextra completely fails
+            htmlReport = this.generateSimpleHtmlReport(summary, project.name);
+            console.log('Using fallback custom report due to htmlextra failure');
+          }
+          
+          resolve({ summary, htmlReport });
         });
       });
 
@@ -210,21 +256,17 @@ class TestRunner {
       console.log('Selected tests applied:', selectedTests);
 
       const duration = Date.now() - startTime;
-      const totalTests = result.run?.stats?.requests?.total || 0;
-      const failedTests = result.run?.stats?.requests?.failed || 0;
+      const totalTests = result.summary.run?.stats?.requests?.total || 0;
+      const failedTests = result.summary.run?.stats?.requests?.failed || 0;
       const passedTests = totalTests - failedTests;
-
-      // Generate simple HTML report from Newman results
-      const htmlReport = this.generateSimpleHtmlReport(result, project.name);
-      console.log('HTML report generated successfully');
 
       return {
         duration,
         totalTests,
         passedTests,
         failedTests,
-        htmlReport,
-        tests: [] // We'll use HTML report instead
+        htmlReport: result.htmlReport, // Use the actual Newman htmlextra report
+        tests: [] // htmlextra report contains all test details
       };
     } finally {
       // Cleanup temporary files
@@ -232,6 +274,8 @@ class TestRunner {
       if (environmentPath) {
         await this.cleanupFile(environmentPath);
       }
+      // Cleanup report file
+      await this.cleanupFile(reportPath);
     }
   }
 

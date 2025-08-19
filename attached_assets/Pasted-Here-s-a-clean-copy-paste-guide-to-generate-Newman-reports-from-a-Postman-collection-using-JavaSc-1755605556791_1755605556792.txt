@@ -1,0 +1,127 @@
+Here’s a clean, copy-paste guide to generate Newman reports from a Postman collection **using JavaScript (Node.js)**. I’m also including the one-liner CLI in case you want a quick run.
+
+---
+
+# Option A — Programmatic (JS)
+
+## 1) Install
+
+```bash
+mkdir api-tests && cd api-tests
+npm init -y
+npm i -D newman newman-reporter-htmlextra
+```
+
+## 2) Put your files
+
+* `collections/MyCollection.postman_collection.json`
+* (optional) `envs/dev.postman_environment.json`
+* Create a `reports/` folder (or let the script create it)
+
+## 3) Run with JS (and export HTML + JSON)
+
+Create `run-tests.js`:
+
+```js
+// run-tests.js
+const fs = require('fs');
+const path = require('path');
+const newman = require('newman');
+
+const REPORT_DIR = path.join(__dirname, 'reports');
+if (!fs.existsSync(REPORT_DIR)) fs.mkdirSync(REPORT_DIR, { recursive: true });
+
+newman.run({
+  collection: path.join(__dirname, 'collections', 'MyCollection.postman_collection.json'),
+  environment: path.join(__dirname, 'envs', 'dev.postman_environment.json'), // optional
+  reporters: ['cli', 'htmlextra', 'json'],
+  reporter: {
+    htmlextra: {
+      export: path.join(REPORT_DIR, 'report.html'),
+      title: 'API Test Report',
+      timezone: 'UTC',
+      browserTitle: 'Postman Newman Report',
+      darkTheme: true
+    },
+    json: {
+      export: path.join(REPORT_DIR, 'summary.json')
+    }
+  },
+  // Useful options
+  insecure: false,
+  color: 'on',
+  timeoutRequest: 60000,
+  iterationCount: 1,
+  bail: false // set to true to stop on first failure
+}, (err, summary) => {
+  if (err) {
+    console.error('Newman run failed:', err);
+    process.exit(1);
+  }
+  console.log('Run complete. Stats:',
+    {
+      total: summary.run.stats.requests.total,
+      failed: summary.run.failures.length
+    }
+  );
+});
+```
+
+## 4) Add npm script & run
+
+```json
+// package.json (partial)
+{
+  "scripts": {
+    "test:api": "node run-tests.js"
+  }
+}
+```
+
+Run:
+
+```bash
+npm run test:api
+```
+
+Outputs:
+
+* `reports/report.html` (pretty HTML report)
+* `reports/summary.json` (machine-readable summary)
+
+---
+
+# Option B — CLI (fastest)
+
+If you just want the report via terminal:
+
+```bash
+npx newman run collections/MyCollection.postman_collection.json \
+  -e envs/dev.postman_environment.json \
+  -r cli,htmlextra,json \
+  --reporter-htmlextra-export reports/report.html \
+  --reporter-json-export reports/summary.json
+```
+
+---
+
+## Tips & Extras
+
+* **Use Collection URL** (from Postman Cloud) instead of file:
+
+  ```js
+  collection: 'https://api.getpostman.com/collections/<uid>?apikey=<key>'
+  ```
+* **Run specific folder** inside collection:
+
+  ```js
+  folder: 'Signup Flow'
+  ```
+* **Pass env/vars at runtime**:
+
+  ```bash
+  npx newman run ... --env-var baseUrl=https://dev.api --global-var token=abc123
+  ```
+* **CI ready**: save `reports/summary.json` as an artifact; fail the job if `summary.run.failures.length > 0`.
+
+That’s it—you’ll get a neat HTML report and a JSON summary, all driven from JS.
