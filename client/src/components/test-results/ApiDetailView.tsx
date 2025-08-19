@@ -55,6 +55,18 @@ export function ApiDetailView({ result, index }: ApiDetailViewProps) {
     }
   };
 
+  const getDisplayUrl = (url: any) => {
+    if (typeof url === 'string') return url;
+    if (typeof url === 'object' && url.raw) return url.raw;
+    if (typeof url === 'object' && url.host && url.path) {
+      const protocol = url.protocol || 'https';
+      const host = Array.isArray(url.host) ? url.host.join('.') : url.host;
+      const path = Array.isArray(url.path) ? '/' + url.path.join('/') : url.path;
+      return `${protocol}://${host}${path}`;
+    }
+    return 'URL not available';
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
@@ -101,7 +113,7 @@ export function ApiDetailView({ result, index }: ApiDetailViewProps) {
             <div className={`w-3 h-3 rounded-full ${getStatusColor(result.status)}`}></div>
           </DialogTitle>
           <DialogDescription className="font-mono text-sm bg-gray-100 p-2 rounded">
-            {result.url}
+            {getDisplayUrl(result.url || result.request?.url)}
           </DialogDescription>
         </DialogHeader>
 

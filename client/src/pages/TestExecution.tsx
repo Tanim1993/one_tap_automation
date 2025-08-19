@@ -228,11 +228,16 @@ export default function TestExecution() {
               // Filter to only selected tests
               const selectedTests = config.selectedTests.map(index => allTestItems[index]).filter(Boolean);
               setLiveTests(selectedTests);
+              console.log('Selected tests for execution:', selectedTests.length);
               
               toast({
                 title: "Running Selected Tests",
                 description: `Executing ${selectedTests.length} selected test${selectedTests.length !== 1 ? 's' : ''}`,
               });
+              
+              // Store selected test indices for filtering results
+              (window as any).__selectedTestIndices = config.selectedTests;
+              console.log('Stored selected indices:', config.selectedTests);
               
               executeMutation.mutate();
             }}
@@ -282,45 +287,63 @@ export default function TestExecution() {
 
             {viewMode === 'business' ? (
               <BusinessModeView 
-                results={Array.isArray((currentExecution || execution as any)?.results?.tests) ? 
-                  (currentExecution || execution as any).results.tests.map((result: any) => ({
+                results={(() => {
+                  // Apply same filtering for business mode
+                  const allTests = Array.isArray((currentExecution || execution as any)?.results?.tests) ? 
+                    (currentExecution || execution as any).results.tests : [];
+                  const selectedIndices = (window as any).__selectedTestIndices;
+                  const filteredTests = selectedIndices ? 
+                    selectedIndices.map((i: number) => allTests[i]).filter(Boolean) : allTests;
+                  
+                  return filteredTests.map((result: any) => ({
                     name: result.name,
                     status: result.status,
                     pmTest: result.pmTest || 'Test completed',
                     pmResult: result.pmResult || (result.status === 'passed' ? 'Success' : 'Failed'),
                     message: result.error || 'Test executed successfully'
-                  })) : []
-                }
-                stats={{
-                  total: Array.isArray((currentExecution || execution as any)?.results?.tests) ? 
-                    (currentExecution || execution as any).results.tests.length : 0,
-                  passed: Array.isArray((currentExecution || execution as any)?.results?.tests) ? 
-                    (currentExecution || execution as any).results.tests.filter((r: any) => r.status === 'passed').length : 0,
-                  failed: Array.isArray((currentExecution || execution as any)?.results?.tests) ? 
-                    (currentExecution || execution as any).results.tests.filter((r: any) => r.status === 'failed').length : 0,
-                  duration: (currentExecution || execution as any)?.duration || 0,
-                  avgResponseTime: Array.isArray((currentExecution || execution as any)?.results?.tests) && (currentExecution || execution as any).results.tests.length > 0 ? 
-                    (currentExecution || execution as any).results.tests.reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / (currentExecution || execution as any).results.tests.length : 0
-                }}
+                  }));
+                })()}
+                stats={(() => {
+                  // Same statistics calculation as developer mode
+                  const allTests = Array.isArray((currentExecution || execution as any)?.results?.tests) ? 
+                    (currentExecution || execution as any).results.tests : [];
+                  const selectedIndices = (window as any).__selectedTestIndices;
+                  const filteredTests = selectedIndices ? 
+                    selectedIndices.map((i: number) => allTests[i]).filter(Boolean) : allTests;
+                  
+                  return {
+                    total: selectedIndices?.length || filteredTests.length,
+                    passed: filteredTests.filter((r: any) => r.status === 'passed').length,
+                    failed: filteredTests.filter((r: any) => r.status === 'failed').length,
+                    duration: filteredTests.length > 0 ? 
+                      filteredTests.reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / 1000 : 0,
+                    avgResponseTime: filteredTests.length > 0 ? 
+                      filteredTests.reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / filteredTests.length : 0
+                  };
+                })()}
               />
             ) : (
               <>
                 {/* Test Result Summary */}
                 <TestResultSummary 
-                  stats={{
-                    // Always use execution data when available, including during running state
-                    total: Array.isArray((currentExecution || execution as any)?.results?.tests) ? 
-                      (currentExecution || execution as any).results.tests.length : 0,
-                    passed: Array.isArray((currentExecution || execution as any)?.results?.tests) ? 
-                      (currentExecution || execution as any).results.tests.filter((r: any) => r.status === 'passed').length : 0,
-                    failed: Array.isArray((currentExecution || execution as any)?.results?.tests) ? 
-                      (currentExecution || execution as any).results.tests.filter((r: any) => r.status === 'failed').length : 0,
-                    duration: (currentExecution || execution as any)?.duration || 
-                      (Array.isArray((currentExecution || execution as any)?.results?.tests) && (currentExecution || execution as any).results.tests.length > 0 ? 
-                        (currentExecution || execution as any).results.tests.reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / 1000 : 0),
-                    avgResponseTime: Array.isArray((currentExecution || execution as any)?.results?.tests) && (currentExecution || execution as any).results.tests.length > 0 ? 
-                      (currentExecution || execution as any).results.tests.reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / (currentExecution || execution as any).results.tests.length : 0
-                  }}
+                  stats={(() => {
+                    // Get filtered test results based on selection
+                    const allTests = Array.isArray((currentExecution || execution as any)?.results?.tests) ? 
+                      (currentExecution || execution as any).results.tests : [];
+                    const selectedIndices = (window as any).__selectedTestIndices;
+                    const filteredTests = selectedIndices ? 
+                      selectedIndices.map((i: number) => allTests[i]).filter(Boolean) : allTests;
+                    
+                    return {
+                      total: selectedIndices?.length || filteredTests.length,
+                      passed: filteredTests.filter((r: any) => r.status === 'passed').length,
+                      failed: filteredTests.filter((r: any) => r.status === 'failed').length,
+                      duration: filteredTests.length > 0 ? 
+                        filteredTests.reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / 1000 : 0,
+                      avgResponseTime: filteredTests.length > 0 ? 
+                        filteredTests.reduce((sum: number, r: any) => sum + (r.duration || 0), 0) / filteredTests.length : 0
+                    };
+                  })()}
                   status={isExecuting ? "running" : ((currentExecution || execution as any)?.status || "completed")}
                 />
 
@@ -337,7 +360,11 @@ export default function TestExecution() {
                   </CardHeader>
                   <CardContent className="space-y-4">
                     {Array.isArray((execution as any)?.results?.tests) ? 
-                      (execution as any).results.tests.map((result: any, index: number) => (
+                      // Show only selected test results, not all tests
+                      ((window as any).__selectedTestIndices ? 
+                        (window as any).__selectedTestIndices.map((selectedIndex: number) => (execution as any).results.tests[selectedIndex]).filter(Boolean) :
+                        (execution as any).results.tests
+                      ).map((result: any, index: number) => (
                       <ApiDetailView
                         key={index}
                         index={index}
