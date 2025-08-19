@@ -34,10 +34,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
   // Execute test mutation
   const executeMutation = useMutation({
     mutationFn: async () => {
-      return apiRequest(`/api/user/projects/${projectId}/execute`, {
-        method: 'POST',
-        body: JSON.stringify({}),
-      });
+      return apiRequest(`/api/user/projects/${projectId}/execute`, 'POST', {});
     },
     onSuccess: () => {
       setIsExecuting(true);
@@ -56,7 +53,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
   });
 
   // Check if execution is complete and has HTML report
-  if (latestExecution?.status === 'completed' && latestExecution?.htmlReport && isExecuting) {
+  if (latestExecution && latestExecution.status === 'completed' && latestExecution.htmlReport && isExecuting) {
     setIsExecuting(false);
     setHtmlReport(latestExecution.htmlReport);
   }
@@ -79,15 +76,15 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
             <div>
               <CardTitle className="flex items-center space-x-2">
                 <i className="fas fa-flask text-blue-600"></i>
-                <span>{project?.name}</span>
+                <span>{project ? project.name : 'Loading...'}</span>
               </CardTitle>
-              <p className="text-gray-600 mt-2">{project?.description}</p>
+              <p className="text-gray-600 mt-2">{project ? project.description : 'Loading project details...'}</p>
             </div>
             
             <div className="flex items-center space-x-3">
               <Badge variant="outline" className="flex items-center space-x-1">
                 <i className="fas fa-tools"></i>
-                <span>{project?.testingTool}</span>
+                <span>{project ? project.testingTool : 'Loading...'}</span>
               </Badge>
               
               <Button 

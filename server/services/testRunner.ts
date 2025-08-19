@@ -21,6 +21,7 @@ interface TestResults {
     request?: any;
     response?: any;
   }>;
+  htmlReport?: string; // Add htmlReport to TestResults interface
 }
 
 class TestRunner {

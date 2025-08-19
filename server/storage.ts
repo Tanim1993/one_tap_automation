@@ -254,7 +254,7 @@ export class DatabaseStorage implements IStorage {
         project: projects,
         lastExecution: sql`
           (SELECT row_to_json(t) FROM (
-            SELECT id, execution_status as status, started_at, completed_at, duration, results, error_message
+            SELECT id, execution_status as status, started_at, completed_at, duration, results, error_message, html_report
             FROM test_executions 
             WHERE project_id = ${projects.id} AND user_id = ${userId}
             ORDER BY started_at DESC 
@@ -297,10 +297,20 @@ export class DatabaseStorage implements IStorage {
     return execution;
   }
 
-  async updateTestExecution(id: string, executionData: Partial<InsertTestExecution>): Promise<TestExecution> {
+  async updateTestExecution(id: string, executionData: any): Promise<TestExecution> {
+    const setData: any = {
+      ...executionData,
+      completedAt: new Date()
+    };
+
+    // Add htmlReport if available in results
+    if (executionData.results?.htmlReport) {
+      setData.htmlReport = executionData.results.htmlReport;
+    }
+
     const [execution] = await db
       .update(testExecutions)
-      .set({ ...executionData, completedAt: new Date() })
+      .set(setData)
       .where(eq(testExecutions.id, id))
       .returning();
     return execution;

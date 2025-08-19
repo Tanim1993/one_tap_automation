@@ -203,3 +203,24 @@ export const insertExportHistorySchema = createInsertSchema(exportHistory).omit(
 });
 export type InsertExportHistory = z.infer<typeof insertExportHistorySchema>;
 export type ExportHistory = typeof exportHistory.$inferSelect;
+
+// Define interfaces for test execution
+export interface TestResults {
+  duration: number;
+  totalTests: number;
+  passedTests: number;
+  failedTests: number;
+  tests: TestDetail[];
+  htmlReport?: string; // Add htmlReport to TestResults interface
+}
+
+export interface TestDetail {
+  id: string;
+  name: string;
+  method?: string;
+  url?: string;
+  status: 'passed' | 'failed' | 'skipped';
+  duration: number;
+  error?: string;
+  response?: any;
+}
