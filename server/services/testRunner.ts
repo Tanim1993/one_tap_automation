@@ -238,6 +238,10 @@ class TestRunner {
             if (reportPath && fsSync.existsSync(reportPath)) {
               htmlReport = await fs.readFile(reportPath, 'utf8');
               console.log('Successfully read Newman htmlextra report, length:', htmlReport.length);
+              
+              // Enhance the report with better JavaScript functionality
+              htmlReport = this.enhanceNewmanReport(htmlReport);
+              console.log('Enhanced Newman report with improved JavaScript functionality');
             } else {
               console.error('Newman htmlextra report file not found at:', reportPath);
               throw new Error('Newman htmlextra report not generated');
@@ -376,6 +380,134 @@ class TestRunner {
     } finally {
       await this.cleanupFile(testPath);
     }
+  }
+
+  private enhanceNewmanReport(htmlReport: string): string {
+    // Inject enhanced JavaScript for better folder expansion and interaction
+    const enhancedScript = `
+    <script>
+      console.log('Adding enhanced tab and folder functionality to Newman report...');
+      
+      document.addEventListener('DOMContentLoaded', function() {
+        // Enhanced tab functionality
+        function addTabFunctionality() {
+          const tabs = document.querySelectorAll('[data-toggle="pill"]');
+          console.log('Found tabs:', tabs.length);
+          
+          tabs.forEach(tab => {
+            tab.addEventListener('click', function(e) {
+              e.preventDefault();
+              e.stopPropagation();
+              
+              const targetId = this.getAttribute('href');
+              console.log('Tab clicked:', targetId);
+              
+              // Remove active from all tabs and panes
+              tabs.forEach(t => {
+                t.classList.remove('active');
+                t.parentElement.classList.remove('active');
+              });
+              
+              document.querySelectorAll('.tab-pane').forEach(pane => {
+                pane.classList.remove('show', 'active');
+              });
+              
+              // Add active to clicked tab
+              this.classList.add('active');
+              this.parentElement.classList.add('active');
+              
+              // Show target pane
+              const targetPane = document.querySelector(targetId);
+              if (targetPane) {
+                targetPane.classList.add('show', 'active');
+                console.log('Successfully switched to tab:', targetId);
+              }
+            });
+          });
+        }
+        
+        // Enhanced folder expansion functionality
+        function addFolderExpansion() {
+          const folderHeaders = document.querySelectorAll('[data-parent="#pills-requests"]');
+          console.log('Found folder headers:', folderHeaders.length);
+          
+          folderHeaders.forEach(header => {
+            header.addEventListener('click', function(e) {
+              e.preventDefault();
+              e.stopPropagation();
+              
+              const targetId = this.getAttribute('data-target');
+              const targetElement = document.querySelector(targetId);
+              
+              console.log('Folder clicked:', targetId);
+              
+              if (targetElement) {
+                // Toggle collapse/expand
+                if (targetElement.classList.contains('show')) {
+                  targetElement.classList.remove('show');
+                  this.classList.add('collapsed');
+                  console.log('Folder collapsed:', targetId);
+                } else {
+                  targetElement.classList.add('show');
+                  this.classList.remove('collapsed');
+                  console.log('Folder expanded:', targetId);
+                }
+              }
+            });
+          });
+          
+          // Auto-expand first folder
+          const firstFolder = document.querySelector('[data-parent="#pills-requests"]');
+          if (firstFolder) {
+            const targetId = firstFolder.getAttribute('data-target');
+            const targetElement = document.querySelector(targetId);
+            if (targetElement && !targetElement.classList.contains('show')) {
+              targetElement.classList.add('show');
+              firstFolder.classList.remove('collapsed');
+              console.log('Auto-expanded first folder:', targetId);
+            }
+          }
+        }
+        
+        // Enhanced request expansion
+        function addRequestExpansion() {
+          const requestHeaders = document.querySelectorAll('.collapsible-header');
+          console.log('Found request headers:', requestHeaders.length);
+          
+          requestHeaders.forEach(header => {
+            header.addEventListener('click', function(e) {
+              e.preventDefault();
+              e.stopPropagation();
+              
+              const parent = this.parentElement;
+              const content = parent.querySelector('.collapsible-content');
+              
+              if (content) {
+                if (content.style.display === 'none' || !content.style.display) {
+                  content.style.display = 'block';
+                  this.classList.add('expanded');
+                  console.log('Request expanded');
+                } else {
+                  content.style.display = 'none';
+                  this.classList.remove('expanded');
+                  console.log('Request collapsed');
+                }
+              }
+            });
+          });
+        }
+        
+        // Initialize all functionality
+        addTabFunctionality();
+        addFolderExpansion();
+        addRequestExpansion();
+        
+        console.log('Enhanced Newman report functionality initialized');
+      });
+    </script>`;
+    
+    // Insert enhanced script before closing body tag
+    return htmlReport.replace('</body>', enhancedScript + '</body>');
   }
 
   private generatePlaywrightTestContent(config: any): string {
