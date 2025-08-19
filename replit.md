@@ -34,9 +34,12 @@ Preferred communication style: Simple, everyday language.
 ### Frontend Enhancements
 ✓ Created SimpleTestExecution.tsx component with clean, minimal interface
 ✓ Added real-time execution status monitoring with automatic refresh
-✓ Implemented HTML report rendering directly in browser interface
+✓ Implemented HTML report rendering directly in browser interface with proper scrolling
 ✓ Added loading states and progress indicators for test execution
 ✓ Fixed authentication type issues and added proper error handling
+✓ Implemented cached results display - previous test results show immediately on page load
+✓ Added execution timestamp display to distinguish cached vs fresh results
+✓ Fixed JavaScript toggleTest function for interactive Newman report elements
 
 ## System Architecture
 

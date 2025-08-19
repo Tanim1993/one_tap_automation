@@ -58,11 +58,14 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
       setIsExecuting(false);
       setHtmlReport((latestExecution as any).htmlReport);
     }
-    // Also load cached report on component mount
+  }, [latestExecution, isExecuting]);
+
+  // Load cached report on component mount
+  useEffect(() => {
     if (latestExecution && (latestExecution as any).status === 'completed' && (latestExecution as any).htmlReport && !htmlReport) {
       setHtmlReport((latestExecution as any).htmlReport);
     }
-  }, [latestExecution, isExecuting, htmlReport]);
+  }, [latestExecution]);
 
   const handleRunTests = () => {
     setHtmlReport("");
@@ -127,10 +130,22 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
       {/* Newman HTML Report */}
       {htmlReport && (
         <Card>
+          <CardHeader className="py-2">
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center space-x-2 text-sm">
+                <i className="fas fa-chart-bar text-green-600"></i>
+                <span>Test Results</span>
+              </CardTitle>
+              <div className="flex items-center space-x-2 text-xs text-gray-500">
+                <i className="fas fa-clock"></i>
+                <span>Last executed: {latestExecution ? new Date((latestExecution as any).completedAt).toLocaleString() : 'Unknown'}</span>
+              </div>
+            </div>
+          </CardHeader>
           <CardContent className="p-0">
             <div 
               className="w-full overflow-auto"
-              style={{ height: '80vh', maxHeight: '800px' }}
+              style={{ height: '75vh', maxHeight: '750px' }}
               dangerouslySetInnerHTML={{ __html: htmlReport }}
               data-testid="newman-report"
             />
@@ -144,7 +159,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
           <CardContent className="text-center py-12">
             <i className="fas fa-play-circle text-6xl text-gray-300 mb-4"></i>
             <h3 className="text-xl font-semibold text-gray-700 mb-2">
-              Ready to Run Tests
+              No Previous Results
             </h3>
             <p className="text-gray-500 mb-6">
               Click "Run Tests" to execute your test collection and view the detailed Newman report.
