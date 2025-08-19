@@ -71,7 +71,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
       return apiRequest(`/api/user/projects/${projectId}/execute`, 'POST', {});
     },
     onSuccess: () => {
-      setIsExecuting(true);
+      setShowCachedResults(true); // Enable after successful start
       toast({
         title: "Test Execution Started",
         description: "Your tests are now running...",
@@ -89,14 +89,18 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
   // Check if execution is complete and has HTML report (only when user initiated test)
   useEffect(() => {
     if (showCachedResults && latestExecution && (latestExecution as any).status === 'completed' && (latestExecution as any).htmlReport) {
-      setIsExecuting(false);
-      setHtmlReport((latestExecution as any).htmlReport);
+      // Add a small delay to show loading animation
+      setTimeout(() => {
+        setIsExecuting(false);
+        setHtmlReport((latestExecution as any).htmlReport);
+      }, 1000); // Minimum 1 second loading
     }
   }, [latestExecution, isExecuting, showCachedResults]);
 
   const handleRunTests = () => {
     setHtmlReport("");
-    setShowCachedResults(true);
+    setIsExecuting(true);
+    setShowCachedResults(false); // Reset this first
     executeMutation.mutate();
   };
 
