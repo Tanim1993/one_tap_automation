@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -53,10 +53,12 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
   });
 
   // Check if execution is complete and has HTML report
-  if (latestExecution && latestExecution.status === 'completed' && latestExecution.htmlReport && isExecuting) {
-    setIsExecuting(false);
-    setHtmlReport(latestExecution.htmlReport);
-  }
+  useEffect(() => {
+    if (latestExecution && latestExecution.status === 'completed' && latestExecution.htmlReport && isExecuting) {
+      setIsExecuting(false);
+      setHtmlReport(latestExecution.htmlReport);
+    }
+  }, [latestExecution, isExecuting]);
 
   const handleRunTests = () => {
     setHtmlReport("");
