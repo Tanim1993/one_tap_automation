@@ -6,18 +6,52 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 
-// Simple loading component
+// Advanced loading component with animations
 const LoadingStates = ({ stage, currentStep }: { stage: string; currentStep?: string }) => (
-  <div className="text-center py-8">
-    <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-    <p className="text-lg font-medium">{currentStep || "Loading..."}</p>
-  </div>
+  <Card>
+    <CardContent className="text-center py-12">
+      <div className="flex flex-col items-center space-y-6">
+        {/* Main spinner */}
+        <div className="relative">
+          <div className="w-20 h-20 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
+          <div className="absolute inset-0 w-20 h-20 border-4 border-transparent border-r-purple-600 rounded-full animate-spin" style={{ animationDirection: 'reverse', animationDuration: '1.5s' }}></div>
+        </div>
+        
+        {/* Animated dots */}
+        <div className="flex space-x-2">
+          <div className="w-3 h-3 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+          <div className="w-3 h-3 bg-purple-500 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+          <div className="w-3 h-3 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+        </div>
+        
+        {/* Status messages */}
+        <div className="space-y-3">
+          <h3 className="text-xl font-semibold text-gray-800">
+            🧪 Running Tests
+          </h3>
+          <p className="text-lg font-medium text-blue-600 animate-pulse">
+            {currentStep || "Executing Newman test collection..."}
+          </p>
+          <p className="text-sm text-gray-500 max-w-md">
+            We're running your test collection and generating a detailed report. 
+            This may take a few moments depending on the number of tests.
+          </p>
+          
+          {/* Progress animation */}
+          <div className="w-64 bg-gray-200 rounded-full h-2 mt-4">
+            <div className="bg-gradient-to-r from-blue-500 to-purple-600 h-2 rounded-full animate-pulse" style={{ width: '70%' }}></div>
+          </div>
+        </div>
+      </div>
+    </CardContent>
+  </Card>
 );
 
 export default function SimpleTestExecution({ params }: { params: { projectId: string } }) {
   const projectId = params.projectId;
   const [isExecuting, setIsExecuting] = useState(false);
   const [htmlReport, setHtmlReport] = useState<string>("");
+  const [showCachedResults, setShowCachedResults] = useState(false);
   const { toast } = useToast();
 
   // Get project details
@@ -60,15 +94,16 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
     }
   }, [latestExecution, isExecuting]);
 
-  // Load cached report on component mount
+  // Only load cached report when user runs test for first time
   useEffect(() => {
-    if (latestExecution && (latestExecution as any).status === 'completed' && (latestExecution as any).htmlReport && !htmlReport) {
+    if (showCachedResults && latestExecution && (latestExecution as any).status === 'completed' && (latestExecution as any).htmlReport && !htmlReport) {
       setHtmlReport((latestExecution as any).htmlReport);
     }
-  }, [latestExecution]);
+  }, [latestExecution, showCachedResults]);
 
   const handleRunTests = () => {
     setHtmlReport("");
+    setShowCachedResults(true);
     executeMutation.mutate();
   };
 
@@ -128,7 +163,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
       )}
 
       {/* Newman HTML Report */}
-      {htmlReport && (
+      {htmlReport && showCachedResults && (
         <Card>
           <CardHeader className="py-2">
             <div className="flex items-center justify-between">
