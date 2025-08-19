@@ -171,7 +171,10 @@ class TestRunner {
         timeoutRequest: 10000, // 10 seconds per request
         timeoutScript: 5000, // 5 seconds for scripts
         bail: false, // Don't stop on first failure
-        suppressExitCode: true // Don't exit on errors
+        suppressExitCode: true, // Don't exit on errors
+        // Newman run configuration
+        iterationCount: 1, // Run once
+        delayRequest: 0 // No delay between requests
       };
 
       if (environmentPath) {

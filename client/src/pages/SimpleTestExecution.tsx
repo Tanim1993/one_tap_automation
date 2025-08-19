@@ -128,6 +128,14 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                 <span>{project ? (project as any).testingTool : 'Loading...'}</span>
               </Badge>
               
+              {/* Run Configuration Display */}
+              <div className="flex items-center space-x-2 text-sm text-gray-600">
+                <i className="fas fa-cog"></i>
+                <span>Config:</span>
+                <Badge variant="secondary">Iterations: 1</Badge>
+                <Badge variant="secondary">Timeout: 0ms</Badge>
+              </div>
+              
               <Button 
                 onClick={handleRunTests}
                 disabled={isExecuting || executeMutation.isPending}
@@ -152,10 +160,10 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
       </Card>
 
       {/* Loading State */}
-      {isExecuting && !htmlReport && (
+      {(isExecuting || executeMutation.isPending) && !htmlReport && (
         <LoadingStates
           stage="running"
-          currentStep="Executing tests and generating Newman report..."
+          currentStep="Executing TeleCash API tests and generating Newman report..."
         />
       )}
 
