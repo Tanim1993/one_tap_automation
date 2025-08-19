@@ -54,11 +54,15 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
 
   // Check if execution is complete and has HTML report
   useEffect(() => {
-    if (latestExecution && (latestExecution as any).status === 'completed' && (latestExecution as any).htmlReport && isExecuting) {
+    if (latestExecution && (latestExecution as any).status === 'completed' && (latestExecution as any).htmlReport) {
       setIsExecuting(false);
       setHtmlReport((latestExecution as any).htmlReport);
     }
-  }, [latestExecution, isExecuting]);
+    // Also load cached report on component mount
+    if (latestExecution && (latestExecution as any).status === 'completed' && (latestExecution as any).htmlReport && !htmlReport) {
+      setHtmlReport((latestExecution as any).htmlReport);
+    }
+  }, [latestExecution, isExecuting, htmlReport]);
 
   const handleRunTests = () => {
     setHtmlReport("");
@@ -123,15 +127,10 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
       {/* Newman HTML Report */}
       {htmlReport && (
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <i className="fas fa-chart-bar text-green-600"></i>
-              <span>Test Execution Report</span>
-            </CardTitle>
-          </CardHeader>
           <CardContent className="p-0">
             <div 
-              className="w-full h-screen border rounded-lg overflow-hidden"
+              className="w-full overflow-auto"
+              style={{ height: '80vh', maxHeight: '800px' }}
               dangerouslySetInnerHTML={{ __html: htmlReport }}
               data-testid="newman-report"
             />

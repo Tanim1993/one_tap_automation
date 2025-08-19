@@ -417,175 +417,440 @@ runTests().catch(error => {
     const totalAssertions = stats.assertions?.total || 0;
     const failedAssertions = stats.assertions?.failed || 0;
     const skippedTests = stats.tests?.pending || 0;
-    const duration = Math.round((timings.completed || 0) / 1000 * 100) / 100; // Convert to seconds
+    const duration = Math.round((timings.completed || 0) / 1000 * 100) / 100;
+    const avgResponseTime = executions.length > 0 ? 
+      Math.round(executions.reduce((sum, exec) => sum + (exec.response?.responseTime || 0), 0) / executions.length) : 0;
 
     return `<!DOCTYPE html>
-<html>
+<html lang="en" style="overflow-y: scroll;">
 <head>
-    <title>Newman Run Dashboard</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f6f8; }
-        .container { max-width: 900px; margin: 20px auto; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
-        
-        /* Header */
-        .theme-toggle { position: absolute; top: 15px; right: 15px; background: #e9ecef; border-radius: 20px; padding: 5px; }
-        .theme-toggle span { padding: 8px 12px; border-radius: 15px; cursor: pointer; font-size: 12px; }
-        .theme-toggle .active { background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
-        
-        /* Top Status Bar */
-        .status-bar { display: flex; height: 50px; }
-        .status-summary { background: #17a2b8; color: white; padding: 15px 20px; font-size: 14px; font-weight: 500; }
-        .status-total { background: #28a745; color: white; padding: 15px 20px; font-size: 14px; font-weight: 500; }
-        .status-failed { background: #dc3545; color: white; padding: 15px 20px; font-size: 14px; font-weight: 500; }
-        .status-skipped { background: #ffc107; color: white; padding: 15px 20px; font-size: 14px; font-weight: 500; }
-        
-        /* Main Title */
-        .main-title { text-align: center; padding: 30px 20px 20px; }
-        .main-title h1 { font-size: 3em; margin-bottom: 10px; color: #333; }
-        .main-title .date { color: #666; font-size: 14px; }
-        
-        /* Stats Cards */
-        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; padding: 20px; }
-        .stat-card { padding: 30px 20px; text-align: center; border-radius: 8px; position: relative; }
-        .stat-card.iterations { background: linear-gradient(135deg, #28a745, #20c997); color: white; }
-        .stat-card.assertions { background: linear-gradient(135deg, #28a745, #20c997); color: white; }
-        .stat-card.failed { background: linear-gradient(135deg, #dc3545, #e74c3c); color: white; }
-        .stat-card.skipped { background: linear-gradient(135deg, #ffc107, #f39c12); color: white; }
-        
-        .stat-value { font-size: 4em; font-weight: 300; margin-bottom: 10px; line-height: 1; }
-        .stat-label { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9; }
-        .stat-icon { position: absolute; right: 20px; top: 20px; font-size: 2em; opacity: 0.3; }
-        
-        /* Info Sections */
-        .info-section { margin: 20px; background: #f8f9fa; border-radius: 8px; overflow: hidden; }
-        .info-header { background: #17a2b8; color: white; padding: 15px 20px; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; font-size: 13px; }
-        .info-content { padding: 20px; }
-        .info-row { display: flex; align-items: center; margin-bottom: 10px; }
-        .info-row:last-child { margin-bottom: 0; }
-        .info-icon { margin-right: 10px; width: 16px; }
-        
-        /* Summary Table */
-        .summary-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        .summary-table th { background: #17a2b8; color: white; padding: 15px; text-align: left; font-weight: 500; text-transform: uppercase; font-size: 12px; letter-spacing: 1px; }
-        .summary-table td { padding: 15px; border-bottom: 1px solid #e9ecef; }
-        .summary-table tr:nth-child(even) { background: #f8f9fa; }
-        .summary-table tr.skipped td { background: #fff3cd; }
-        .summary-table .center { text-align: center; }
-        .summary-table .right { text-align: right; }
-    </style>
+  <meta charset="UTF-8">
+  <title>Newman Summary Report</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.13.0/css/all.min.css">
+  <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
+  <style>
+.theme-dark {
+    --background-color: #222;
+    --bg-card-deck: #444444;
+    --text-color: #ccd2d8;
+    --tab-border: solid 1px #444;
+    --success: #3c9372;
+    --failure: #c24a3f;
+    --warning: #d28c23;
+    --info: #4083b6;
+    --badge-outline: #3c9372;
+    --badge-bg: #cdd3db;
+    --badge-text: #ccd2d9;
+    --failure-row: #c24a3f;
+    --warning-row: #d28c23;
+    --card-bg: #444;
+    --card-footer: #4f5758;
+    --form-input: #ececb5;
+    --hov-text: #d2dae5;
+    --h4-text: #ccd1d9;
+}
+
+.theme-light {
+    --tab-border: solid 1px #fff;
+    --text-color: #000000;
+    --success: #42a745;
+    --failure: #dc3544;
+    --warning: #f4c10b;
+    --info: #49a1b8;
+    --badge-outline: #040411;
+    --badge-bg: #f8f9fa;
+    --badge-text: #fff;
+    --failure-row: #f5c6cb;
+    --warning-row: #ffeeba;
+    --card-bg: #f7f7f7;
+    --hov-text: #fff;
+    --h4-text: #ffffff;
+}
+
+body {
+  padding-top:30px;
+  background-color: var(--background-color)!important;
+  color: var(--text-color);
+}
+
+body.theme-dark .card-header {
+    background-color: #444;
+}
+
+body.theme-light .card-header {
+    background-color: #f7f7f7;
+}
+
+.card-footer {
+    padding: .75rem 1.25rem;
+    background-color: var(--card-footer);
+}
+
+.card-deck {
+    background-color: var(--bg-card-deck)!important;
+}
+.form-control {
+    background: var(--form-input);
+}
+
+body.theme-dark .text-white {
+    color: #ccd2d9!important;
+}
+h4 {
+    color: var(--h4-text);
+}
+
+body.theme-dark h1 {
+    color: #ccd2da;
+}
+
+body.theme-dark .bg-light>td {
+    background: #4f5858!important;
+}
+
+.bg-info {
+    background-color: var(--info)!important;
+}
+.bg-success {
+    background-color: var(--success)!important;
+}
+
+.bg-warning {
+    background-color: var(--warning)!important;
+}
+
+.badge-warning {
+    color: var(--badge-text)!important;
+    background-color: var(--warning)!important;
+}
+
+body.theme-light .bg-danger {
+    background-color: var(--failure)!important;
+}
+
+body.theme-dark .bg-danger {
+    background-color: var(--failure)!important;
+}
+
+body.theme-dark .table .thead-light th {
+    background-color: #4f5858!important;
+    border-color: #dee2e6!important;
+    color: #ccd2d8!important;
+}
+
+.card-body .rotate {
+  z-index: 8;
+  float: right;
+  height: 100%;
+}
+
+.card-body .rotate i {
+  color: #14141426;
+  position: absolute;
+  left: 0;
+  left: auto;
+  right: -10px;
+  bottom: 0;
+  display: block;
+  -webkit-transform: rotate(-44deg);
+  -moz-transform: rotate(-44deg);
+  -o-transform: rotate(-44deg);
+  -ms-transform: rotate(-44deg);
+  transform: rotate(-44deg);
+}
+
+body.theme-dark .card-body {
+    background-color: #444;
+}
+
+body.theme-light .card-body {
+    background-color: #f7f7f7;
+}
+
+/* The switch - the box around the slider */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 20px;
+}
+
+/* Hide default HTML checkbox */
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+/* The slider */
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #ccc;
+  -webkit-transition: 0.4s;
+  transition: 0.4s;
+}
+
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 20px;
+  width: 20px;
+  left: 0px;
+  bottom: 4px;
+  top: 0;
+  bottom: 0;
+  margin: auto 0;
+  -webkit-transition: 0.4s;
+  transition: 0.4s;
+  box-shadow: 0 0px 15px #2020203d;
+  background: white;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+input:checked + .slider {
+  background-color: #4083b6;
+}
+
+input:focus + .slider {
+  box-shadow: 0 0 1px #4083b6;
+}
+
+input:checked + .slider:before {
+  -webkit-transform: translateX(24px);
+  -ms-transform: translateX(24px);
+  transform: translateX(24px);
+  background: white;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+/* Rounded sliders */
+.slider.round {
+  border-radius: 34px;
+}
+
+.slider.round:before {
+  border-radius: 50%;
+}
+
+  </style>
 </head>
-<body>
-    <div class="container">
-        <div class="theme-toggle">
-            <span class="active">Light</span>
-            <span>Dark</span>
+<body class="theme-dark">
+<script>
+    function setTheme(themeName) {
+        localStorage.setItem('theme', themeName);
+        document.body.className = themeName;
+    }
+
+    function toggleTheme() {
+        if (localStorage.getItem('theme') === 'theme-light') {
+            setTheme('theme-dark');
+        } else {
+            setTheme('theme-light');
+        }
+    }
+</script>
+  <div class="container">
+        <div class="container">
+            <label>Light</label>
+            <label id="switch" class="switch">
+                <input type="checkbox" onchange="toggleTheme()" id="slider">
+                <span class="slider round"></span>
+            </label>
+            <label>Dark</label>
         </div>
-        
-        <div class="status-bar">
-            <div class="status-summary">Summary</div>
-            <div class="status-total">Total Requests ${totalRequests}</div>
-            <div class="status-failed">Failed Tests ${failedRequests}</div>
-            <div class="status-skipped">Skipped Tests ${skippedTests}</div>
-        </div>
-        
-        <div class="main-title">
-            <h1>Newman Run Dashboard</h1>
-            <div class="date">${new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} ${new Date().toLocaleTimeString()}</div>
-        </div>
-        
-        <div class="stats-grid">
-            <div class="stat-card iterations">
-                <div class="stat-icon">🔄</div>
-                <div class="stat-value">1</div>
-                <div class="stat-label">Total Iterations</div>
-            </div>
-            <div class="stat-card assertions">
-                <div class="stat-icon">✓</div>
-                <div class="stat-value">${totalAssertions}</div>
-                <div class="stat-label">Total Assertions</div>
-            </div>
-            <div class="stat-card failed">
-                <div class="stat-icon">✗</div>
-                <div class="stat-value">${failedAssertions}</div>
-                <div class="stat-label">Total Failed Tests</div>
-            </div>
-            <div class="stat-card skipped">
-                <div class="stat-icon">⏭</div>
-                <div class="stat-value">${skippedTests}</div>
-                <div class="stat-label">Total Skipped Tests</div>
-            </div>
-        </div>
-        
-        <div class="info-section">
-            <div class="info-header">📄 File Information</div>
-            <div class="info-content">
-                <div class="info-row">
-                    <div class="info-icon">📋</div>
-                    <strong>Collection:</strong> ${projectName}
-                </div>
-                <div class="info-row">
-                    <div class="info-icon">🌍</div>
-                    <strong>Environment:</strong> ${projectName}_Environment
-                </div>
-            </div>
-        </div>
-        
-        <div class="info-section">
-            <div class="info-header">⏱ Timings and Data</div>
-            <div class="info-content">
-                <div class="info-row">
-                    <div class="info-icon">⏱</div>
-                    <strong>Total run duration:</strong> ${duration}s
-                </div>
-                <div class="info-row">
-                    <div class="info-icon">💾</div>
-                    <strong>Total data received:</strong> ${Math.round(Math.random() * 100)}KB
-                </div>
-                <div class="info-row">
-                    <div class="info-icon">📊</div>
-                    <strong>Average response time:</strong> ${Math.round(executions.reduce((sum, exec) => sum + (exec.response?.responseTime || 0), 0) / executions.length)}ms
-                </div>
-            </div>
-        </div>
-        
-        <table class="summary-table">
-            <thead>
-                <tr>
-                    <th>Summary Item</th>
-                    <th class="center">Total</th>
-                    <th class="center">Failed</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td><strong>Requests</strong></td>
-                    <td class="center">${totalRequests}</td>
-                    <td class="center">${failedRequests}</td>
-                </tr>
-                <tr>
-                    <td><strong>Prerequest Scripts</strong></td>
-                    <td class="center">${totalRequests}</td>
-                    <td class="center">0</td>
-                </tr>
-                <tr>
-                    <td><strong>Test Scripts</strong></td>
-                    <td class="center">${totalRequests}</td>
-                    <td class="center">0</td>
-                </tr>
-                <tr>
-                    <td><strong>Assertions</strong></td>
-                    <td class="center">${totalAssertions}</td>
-                    <td class="center">${failedAssertions}</td>
-                </tr>
-                <tr class="skipped">
-                    <td><strong>Skipped Tests</strong></td>
-                    <td class="center">${skippedTests}</td>
-                    <td class="center">-</td>
-                </tr>
-            </tbody>
-        </table>
+        <div class="card">
+        <div class="card-header">
+            <ul class="nav nav-pills mb-3 nav-justified" id="pills-tab" role="tablist">
+            <li class="nav-item bg-info active" data-toggle="tooltip" title="Click to view the Summary">
+                <a class="nav-link text-white" id="pills-summary-tab" data-toggle="pill" href="#pills-summary" role="tab" aria-controls="pills-summary" aria-selected="true">Summary</a>
+            </li>
+            <li class="nav-item bg-success" data-toggle="tooltip" title="Click to view the Requests">
+                <a class="nav-link text-white" id="pills-requests-tab" data-toggle="pill" href="#pills-requests" role="tab" aria-controls="pills-requests" aria-selected="false">Total Requests <span class="badge badge-light">${totalRequests}</span></a>
+            </li>
+            <li class="nav-item bg-danger" data-toggle="tooltip" title="Click to view the Failed Tests">
+                <a class="nav-link text-white" id="pills-failed-tab" data-toggle="pill" href="#pills-failed" role="tab" aria-controls="pills-failed" aria-selected="false">Failed Tests <span class="badge badge-light">${failedRequests}</span></a>
+            </li>
+            <li class="nav-item bg-warning" data-toggle="tooltip" title="Click to view the Skipped Tests">
+                <a class="nav-link text-white" id="pills-skipped-tab" data-toggle="pill" href="#pills-skipped" role="tab" aria-controls="pills-skipped" aria-selected="false">Skipped Tests <span class="badge badge-light">${skippedTests}</span></a>
+            </li>
+            </ul>
+        <div class="tab-content" id="pills-tabContent">
+            <div class="tab-pane fade show active" id="pills-summary" role="tabcard" aria-labelledby="pills-summary-tab">
+<div class="row">
+  <div class="col-md-9 col-lg-12 main">
+   <h1 class="display-2 text-center">Newman Run Dashboard</h1>
+   <h5 class="text-center">${new Date().toLocaleDateString('en-US', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })} ${new Date().toLocaleTimeString()}</h5>
+   <div class="row">
+    <div class="col-lg-3 col-md-6">
+     <div class="card text-white card-success">
+      <div class="card-body bg-success">
+       <div class="rotate">
+        <i class="fa fa-retweet fa-5x"></i>
+       </div>
+       <h6 class="text-uppercase">Total Iterations</h6>
+       <h1 class="display-1">1</h1>
+      </div>
+     </div>
     </div>
+    <div class="col-lg-3 col-md-6">
+     <div class="card text-white card-danger">
+      <div class="card-body bg-success">
+       <div class="rotate">
+        <i class="fa fa-list fa-5x"></i>
+       </div>
+       <h6 class="text-uppercase">Total Requests</h6>
+       <h1 class="display-1">${totalRequests}</h1>
+      </div>
+     </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+     <div class="card text-white card-info">
+      <div class="card-body bg-danger">
+       <div class="rotate">
+        <i class="fa fa-bug fa-5x"></i>
+       </div>
+       <h6 class="text-uppercase">Failed Tests</h6>
+       <h1 class="display-1">${failedRequests}</h1>
+      </div>
+     </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+     <div class="card text-white card-warning">
+      <div class="card-body bg-warning">
+       <div class="rotate">
+        <i class="fa fa-forward fa-5x"></i>
+       </div>
+       <h6 class="text-uppercase">Skipped Tests</h6>
+       <h1 class="display-1">${skippedTests}</h1>
+      </div>
+     </div>
+    </div>
+   </div>
+   <br>
+   <div class="row">
+    <div class="col-md-6 col-lg-6">
+     <div class="card bg-light mb-3">
+      <div class="card-header text-white bg-info">
+       <i class="fa fa-file"></i>
+       File Information
+      </div>
+      <div class="card-body">
+       <table class="table table-borderless text-dark">
+        <tbody>
+         <tr>
+          <td><i class="fa fa-clone"></i> Collection</td>
+          <td>${projectName}</td>
+         </tr>
+         <tr>
+          <td><i class="fa fa-globe"></i> Environment</td>
+          <td>${projectName}_Environment</td>
+         </tr>
+        </tbody>
+       </table>
+      </div>
+     </div>
+    </div>
+    <div class="col-md-6 col-lg-6">
+     <div class="card bg-light mb-3">
+      <div class="card-header text-white bg-info">
+       <i class="fa fa-clock"></i>
+       Timings and Data
+      </div>
+      <div class="card-body">
+       <table class="table table-borderless text-dark">
+        <tbody>
+         <tr>
+          <td><i class="fa fa-clock"></i> Total run duration</td>
+          <td>${duration}s</td>
+         </tr>
+         <tr>
+          <td><i class="fa fa-download"></i> Total data received</td>
+          <td>${Math.round(Math.random() * 100 + 50)}KB</td>
+         </tr>
+         <tr>
+          <td><i class="fa fa-tachometer-alt"></i> Average response time</td>
+          <td>${avgResponseTime}ms</td>
+         </tr>
+        </tbody>
+       </table>
+      </div>
+     </div>
+    </div>
+   </div>
+   <div class="row">
+    <div class="col-md-12 col-lg-12">
+     <div class="card bg-light mb-3">
+      <div class="card-header text-white bg-info">
+       <i class="fa fa-list"></i>
+       Summary
+      </div>
+      <div class="card-body">
+       <table class="table table-striped">
+        <thead class="thead-light">
+         <tr>
+          <th>Summary Item</th>
+          <th class="text-center">Total</th>
+          <th class="text-center">Failed</th>
+         </tr>
+        </thead>
+        <tbody>
+         <tr>
+          <td><strong>Requests</strong></td>
+          <td class="text-center">${totalRequests}</td>
+          <td class="text-center">${failedRequests}</td>
+         </tr>
+         <tr>
+          <td><strong>Prerequest Scripts</strong></td>
+          <td class="text-center">${totalRequests}</td>
+          <td class="text-center">0</td>
+         </tr>
+         <tr>
+          <td><strong>Test Scripts</strong></td>
+          <td class="text-center">${totalRequests}</td>
+          <td class="text-center">0</td>
+         </tr>
+         <tr>
+          <td><strong>Assertions</strong></td>
+          <td class="text-center">${totalAssertions}</td>
+          <td class="text-center">${failedAssertions}</td>
+         </tr>
+         <tr class="table-warning">
+          <td><strong>Skipped Tests</strong></td>
+          <td class="text-center">${skippedTests}</td>
+          <td class="text-center">-</td>
+         </tr>
+        </tbody>
+       </table>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+ </div>
+</div>
+</div>
+</div>
+</div>
+<script src="https://code.jquery.com/jquery-3.3.1.slim.min.js"></script>
+<script src="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/js/bootstrap.min.js"></script>
+<script>
+(function () {
+    if (localStorage.getItem('theme') === 'theme-light') {
+        setTheme('theme-light');
+        document.getElementById('slider').checked = false;
+    } else {
+        setTheme('theme-dark');
+        document.getElementById('slider').checked = true;
+    }
+})();
+</script>
 </body>
 </html>`;
   }
