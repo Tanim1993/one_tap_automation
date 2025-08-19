@@ -97,6 +97,49 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
     }
   }, [latestExecution, isExecuting, showCachedResults]);
 
+  // Add tab functionality after HTML report loads
+  useEffect(() => {
+    if (htmlReport && showCachedResults) {
+      const timer = setTimeout(() => {
+        const reportContainer = document.querySelector('[data-testid="newman-report"]');
+        if (reportContainer) {
+          console.log('Adding tab functionality to Newman report...');
+          
+          const tabLinks = reportContainer.querySelectorAll('.nav-pills a:not([data-tab-initialized])');
+          tabLinks.forEach((link: any) => {
+            link.setAttribute('data-tab-initialized', 'true');
+            link.addEventListener('click', (e: any) => {
+              e.preventDefault();
+              console.log('Tab clicked:', link.getAttribute('href'));
+              
+              // Remove active classes from all tabs and content
+              reportContainer.querySelectorAll('.nav-pills .nav-link').forEach((el: any) => {
+                el.classList.remove('active');
+              });
+              reportContainer.querySelectorAll('.tab-pane').forEach((el: any) => {
+                el.classList.remove('show', 'active');
+              });
+              
+              // Add active to clicked tab
+              link.classList.add('active');
+              
+              // Show corresponding content
+              const targetId = link.getAttribute('href');
+              const targetPane = reportContainer.querySelector(targetId);
+              if (targetPane) {
+                targetPane.classList.add('show', 'active');
+                console.log('Successfully switched to tab:', targetId);
+              }
+            });
+          });
+          console.log('Tab event listeners added to', tabLinks.length, 'tabs');
+        }
+      }, 1000);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [htmlReport, showCachedResults]);
+
   const handleRunTests = () => {
     setHtmlReport("");
     setIsExecuting(true);
