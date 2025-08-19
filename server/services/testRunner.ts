@@ -140,27 +140,12 @@ class TestRunner {
       console.log('Collection path exists:', fsSync.existsSync(collectionPath));
       console.log('Environment path exists:', environmentPath ? fsSync.existsSync(environmentPath) : 'No environment file');
 
-      // Use Newman Node.js API with HTML reporter
+      // Use Newman Node.js API with simple JSON and generate HTML manually
       const newmanOptions: any = {
         collection: collectionPath,
-        reporters: ['htmlextra'],
-        reporter: {
-          htmlextra: {
-            export: path.join(process.cwd(), 'temp', `newman-report-${Date.now()}.html`),
-            template: 'dashboard',
-            logs: true,
-            omitRequestBodies: false,
-            omitResponseBodies: false,
-            hideRequestBody: [],
-            hideResponseBody: [],
-            showOnlyFails: false,
-            testPaging: true,
-            browserTitle: "TestFlow Execution Report",
-            title: "Test Execution Results",
-            titleSize: 4,
-            omitHeaders: false
-          }
-        }
+        reporters: ['json'],
+        insecure: true,
+        timeout: 30000
       };
 
       if (environmentPath) {
@@ -188,15 +173,9 @@ class TestRunner {
       const failedTests = result.run?.stats?.requests?.failed || 0;
       const passedTests = totalTests - failedTests;
 
-      // Read the generated HTML report
-      const reportPath = newmanOptions.reporter.htmlextra.export;
-      let htmlReport = '';
-      try {
-        htmlReport = await fs.readFile(reportPath, 'utf-8');
-        console.log('HTML report generated successfully');
-      } catch (error) {
-        console.error('Failed to read HTML report:', error);
-      }
+      // Generate simple HTML report from Newman results
+      const htmlReport = this.generateSimpleHtmlReport(result, project.name);
+      console.log('HTML report generated successfully');
 
       return {
         duration,
@@ -421,6 +400,107 @@ runTests().catch(error => {
   process.exit(1);
 });
 `;
+  }
+
+  private generateSimpleHtmlReport(result: any, projectName: string): string {
+    const stats = result.run?.stats || {};
+    const executions = result.run?.executions || [];
+    
+    const totalTests = stats.requests?.total || 0;
+    const failedTests = stats.requests?.failed || 0;
+    const passedTests = totalTests - failedTests;
+    const duration = result.run?.timings?.completed || 0;
+
+    return `<!DOCTYPE html>
+<html>
+<head>
+    <title>${projectName} Test Report</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .header { text-align: center; margin-bottom: 30px; }
+        .stats { display: flex; justify-content: space-around; margin: 20px 0; }
+        .stat-card { background: #f8f9fa; padding: 20px; border-radius: 8px; text-align: center; min-width: 120px; }
+        .stat-value { font-size: 2em; font-weight: bold; }
+        .passed { color: #28a745; }
+        .failed { color: #dc3545; }
+        .total { color: #007bff; }
+        .tests-list { margin-top: 30px; }
+        .test-item { border: 1px solid #ddd; margin: 10px 0; border-radius: 4px; }
+        .test-header { padding: 15px; background: #f8f9fa; font-weight: bold; cursor: pointer; }
+        .test-header.passed { border-left: 4px solid #28a745; }
+        .test-header.failed { border-left: 4px solid #dc3545; }
+        .test-details { padding: 15px; display: none; border-top: 1px solid #ddd; }
+        .method { font-weight: bold; padding: 2px 8px; border-radius: 3px; color: white; font-size: 0.8em; }
+        .GET { background: #007bff; }
+        .POST { background: #28a745; }
+        .PUT { background: #ffc107; }
+        .DELETE { background: #dc3545; }
+        .response-time { color: #6c757d; font-size: 0.9em; }
+    </style>
+    <script>
+        function toggleTest(id) {
+            const details = document.getElementById('details-' + id);
+            details.style.display = details.style.display === 'none' ? 'block' : 'none';
+        }
+    </script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>${projectName} Test Execution Report</h1>
+            <p>Generated on ${new Date().toLocaleString()}</p>
+        </div>
+        
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value total">${totalTests}</div>
+                <div>Total Tests</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value passed">${passedTests}</div>
+                <div>Passed</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value failed">${failedTests}</div>
+                <div>Failed</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">${Math.round(duration)}ms</div>
+                <div>Duration</div>
+            </div>
+        </div>
+
+        <div class="tests-list">
+            <h2>Test Results (${executions.length} requests)</h2>
+            ${executions.map((execution, index) => {
+              const request = execution.request || {};
+              const response = execution.response || {};
+              const assertions = execution.assertions || [];
+              const failed = assertions.some(a => a.error);
+              const method = request.method || 'GET';
+              const url = request.url?.raw || 'Unknown URL';
+              const responseTime = response.responseTime || 0;
+              
+              return `<div class="test-item">
+                    <div class="test-header ${failed ? 'failed' : 'passed'}" onclick="toggleTest(${index})">
+                        <span class="method ${method}">${method}</span>
+                        ${execution.item?.name || 'Test ' + (index + 1)}
+                        <span class="response-time">${responseTime}ms</span>
+                        ${failed ? '❌' : '✅'}
+                    </div>
+                    <div id="details-${index}" class="test-details">
+                        <p><strong>URL:</strong> ${url}</p>
+                        <p><strong>Status:</strong> ${response.code || 'N/A'} ${response.status || ''}</p>
+                        <p><strong>Response Time:</strong> ${responseTime}ms</p>
+                        ${assertions.length > 0 ? `<h4>Test Results:</h4><ul>${assertions.map(a => `<li style="color: ${a.error ? 'red' : 'green'}">${a.assertion} ${a.error ? '❌ ' + a.error.message : '✅'}</li>`).join('')}</ul>` : ''}
+                    </div>
+                </div>`;
+            }).join('')}
+        </div>
+    </div>
+</body>
+</html>`;
   }
 }
 
