@@ -501,9 +501,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Feature 2: Enhanced Loading States API
-  app.get('/api/user/executions/:id/status', isAuthenticated, async (req, res) => {
+  app.get('/api/user/executions/:id/status', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.claims?.sub;
       const executionId = req.params.id;
 
       const executions = await storage.getUserTestExecutions(userId);
@@ -534,9 +534,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Feature 3: Customizable Dashboard API
-  app.get('/api/user/dashboard/widgets', isAuthenticated, async (req, res) => {
+  app.get('/api/user/dashboard/widgets', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.claims?.sub;
       const widgets = await storage.getDashboardWidgets(userId);
       res.json(widgets);
     } catch (error) {
@@ -545,9 +545,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/user/dashboard/widgets', isAuthenticated, async (req, res) => {
+  app.post('/api/user/dashboard/widgets', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.claims?.sub;
       const widgetData = insertDashboardWidgetSchema.parse({
         ...req.body,
         userId
@@ -561,9 +561,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.put('/api/user/dashboard/widgets/:id', isAuthenticated, async (req, res) => {
+  app.put('/api/user/dashboard/widgets/:id', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.claims?.sub;
       const widgetId = req.params.id;
       
       // Verify widget belongs to user
@@ -582,9 +582,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/user/dashboard/widgets/:id', isAuthenticated, async (req, res) => {
+  app.delete('/api/user/dashboard/widgets/:id', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.claims?.sub;
       const widgetId = req.params.id;
       
       // Verify widget belongs to user
@@ -604,9 +604,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Feature 4: Export Test Results API
-  app.post('/api/user/executions/:id/export', isAuthenticated, async (req, res) => {
+  app.post('/api/user/executions/:id/export', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.claims?.sub;
       const executionId = req.params.id;
       const { format = 'json', includeMetadata = true, filters = {} } = req.body;
 
@@ -737,9 +737,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Real-time dashboard data API
-  app.get('/api/user/dashboard/data', isAuthenticated, async (req, res) => {
+  app.get('/api/user/dashboard/data', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user?.claims?.sub;
       
       // Get recent executions
       const executions = await storage.getUserTestExecutions(userId);
@@ -784,7 +784,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
           datasets: [{
             label: 'Test Executions',
-            data: this.getWeeklyExecutionCounts(executions),
+            data: getWeeklyExecutionCounts(executions),
             backgroundColor: '#3B82F6'
           }]
         }
