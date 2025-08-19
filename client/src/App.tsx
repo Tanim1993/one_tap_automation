@@ -8,7 +8,7 @@ import Landing from "@/pages/Landing";
 import AdminDashboard from "@/pages/AdminDashboard";
 import UserDashboard from "@/pages/UserDashboard";
 import Dashboard from "@/pages/Dashboard";
-import TestExecution from "@/pages/TestExecution";
+import SimpleTestExecution from "@/pages/SimpleTestExecution";
 import TestHistory from "@/pages/TestHistory";
 import TestToolsIntegration from "@/pages/TestToolsIntegration";
 import AllHistory from "@/pages/AllHistory";
@@ -40,7 +40,7 @@ function Router() {
           <Route path="/admin" component={AdminDashboard} />
           <Route path="/user" component={UserDashboard} />
           <Route path="/dashboard" component={Dashboard} />
-          <Route path="/test/:projectId" component={TestExecution} />
+          <Route path="/test/:projectId" component={SimpleTestExecution} />
           <Route path="/history/:projectId" component={TestHistory} />
           <Route path="/history" component={AllHistory} />
           <Route path="/tools" component={TestToolsIntegration} />

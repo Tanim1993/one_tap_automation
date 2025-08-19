@@ -139,12 +139,26 @@ class TestRunner {
       console.log('Collection path exists:', fsSync.existsSync(collectionPath));
       console.log('Environment path exists:', environmentPath ? fsSync.existsSync(environmentPath) : 'No environment file');
 
-      // Use Newman Node.js API instead of CLI for better reliability
+      // Use Newman Node.js API with HTML reporter
       const newmanOptions: any = {
         collection: collectionPath,
-        reporters: ['json'],
+        reporters: ['htmlextra'],
         reporter: {
-          json: {}
+          htmlextra: {
+            export: path.join(process.cwd(), 'temp', `newman-report-${Date.now()}.html`),
+            template: 'dashboard',
+            logs: true,
+            omitRequestBodies: false,
+            omitResponseBodies: false,
+            hideRequestBody: [],
+            hideResponseBody: [],
+            showOnlyFails: false,
+            testPaging: true,
+            browserTitle: "TestFlow Execution Report",
+            title: "Test Execution Results",
+            titleSize: 4,
+            omitHeaders: false
+          }
         }
       };
 
@@ -165,7 +179,7 @@ class TestRunner {
         });
       });
 
-      console.log('Newman result structure:', JSON.stringify(result, null, 2));
+      console.log('Newman execution completed');
       console.log('Selected tests applied:', selectedTests);
 
       const duration = Date.now() - startTime;
@@ -173,31 +187,23 @@ class TestRunner {
       const failedTests = result.run?.stats?.requests?.failed || 0;
       const passedTests = totalTests - failedTests;
 
-      const tests = result.run?.executions?.map((execution: any) => ({
-        name: execution.item?.name || 'Unnamed Test',
-        status: execution.response?.code >= 200 && execution.response?.code < 300 ? 'passed' : 'failed',
-        duration: execution.response?.responseTime || 0,
-        error: execution.response?.code >= 400 ? `HTTP ${execution.response?.code}: ${execution.response?.status}` : undefined,
-        request: {
-          method: execution.request?.method,
-          url: execution.request?.url,
-          headers: execution.request?.header,
-          body: execution.request?.body,
-        },
-        response: {
-          code: execution.response?.code,
-          status: execution.response?.status,
-          responseTime: execution.response?.responseTime,
-          responseSize: execution.response?.responseSize,
-        },
-      })) || [];
+      // Read the generated HTML report
+      const reportPath = newmanOptions.reporter.htmlextra.export;
+      let htmlReport = '';
+      try {
+        htmlReport = await fs.readFile(reportPath, 'utf-8');
+        console.log('HTML report generated successfully');
+      } catch (error) {
+        console.error('Failed to read HTML report:', error);
+      }
 
       return {
         duration,
         totalTests,
         passedTests,
         failedTests,
-        tests,
+        htmlReport,
+        tests: [] // We'll use HTML report instead
       };
     } finally {
       // Cleanup temporary files

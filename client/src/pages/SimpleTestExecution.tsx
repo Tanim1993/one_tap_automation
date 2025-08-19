@@ -1,0 +1,168 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+
+// Simple loading component
+const LoadingStates = ({ stage, currentStep }: { stage: string; currentStep?: string }) => (
+  <div className="text-center py-8">
+    <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+    <p className="text-lg font-medium">{currentStep || "Loading..."}</p>
+  </div>
+);
+
+export default function SimpleTestExecution({ params }: { params: { projectId: string } }) {
+  const projectId = params.projectId;
+  const [isExecuting, setIsExecuting] = useState(false);
+  const [htmlReport, setHtmlReport] = useState<string>("");
+  const { toast } = useToast();
+
+  // Get project details
+  const { data: project, isLoading: projectLoading } = useQuery({
+    queryKey: [`/api/user/projects/${projectId}`],
+  });
+
+  // Get latest execution for this project
+  const { data: latestExecution } = useQuery({
+    queryKey: [`/api/user/projects/${projectId}/latest-execution`],
+    refetchInterval: isExecuting ? 2000 : false,
+  });
+
+  // Execute test mutation
+  const executeMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest(`/api/user/projects/${projectId}/execute`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+    },
+    onSuccess: () => {
+      setIsExecuting(true);
+      toast({
+        title: "Test Execution Started",
+        description: "Your tests are now running...",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Execution Failed",
+        description: error.message || "Failed to start test execution",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Check if execution is complete and has HTML report
+  if (latestExecution?.status === 'completed' && latestExecution?.htmlReport && isExecuting) {
+    setIsExecuting(false);
+    setHtmlReport(latestExecution.htmlReport);
+  }
+
+  const handleRunTests = () => {
+    setHtmlReport("");
+    executeMutation.mutate();
+  };
+
+  if (projectLoading) {
+    return <LoadingStates stage="loading" currentStep="Loading project details..." />;
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Project Header */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center space-x-2">
+                <i className="fas fa-flask text-blue-600"></i>
+                <span>{project?.name}</span>
+              </CardTitle>
+              <p className="text-gray-600 mt-2">{project?.description}</p>
+            </div>
+            
+            <div className="flex items-center space-x-3">
+              <Badge variant="outline" className="flex items-center space-x-1">
+                <i className="fas fa-tools"></i>
+                <span>{project?.testingTool}</span>
+              </Badge>
+              
+              <Button 
+                onClick={handleRunTests}
+                disabled={isExecuting || executeMutation.isPending}
+                className="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white px-6 py-2"
+                data-testid="button-run-tests"
+              >
+                {isExecuting || executeMutation.isPending ? (
+                  <>
+                    <i className="fas fa-spinner fa-spin mr-2"></i>
+                    Running Tests...
+                  </>
+                ) : (
+                  <>
+                    <i className="fas fa-play mr-2"></i>
+                    Run Tests
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+      </Card>
+
+      {/* Loading State */}
+      {isExecuting && !htmlReport && (
+        <LoadingStates
+          stage="running"
+          currentStep="Executing tests and generating Newman report..."
+        />
+      )}
+
+      {/* Newman HTML Report */}
+      {htmlReport && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center space-x-2">
+              <i className="fas fa-chart-bar text-green-600"></i>
+              <span>Test Execution Report</span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div 
+              className="w-full h-screen border rounded-lg overflow-hidden"
+              dangerouslySetInnerHTML={{ __html: htmlReport }}
+              data-testid="newman-report"
+            />
+          </CardContent>
+        </Card>
+      )}
+
+      {/* No Report State */}
+      {!htmlReport && !isExecuting && (
+        <Card>
+          <CardContent className="text-center py-12">
+            <i className="fas fa-play-circle text-6xl text-gray-300 mb-4"></i>
+            <h3 className="text-xl font-semibold text-gray-700 mb-2">
+              Ready to Run Tests
+            </h3>
+            <p className="text-gray-500 mb-6">
+              Click "Run Tests" to execute your test collection and view the detailed Newman report.
+            </p>
+            <Button 
+              onClick={handleRunTests}
+              disabled={isExecuting || executeMutation.isPending}
+              className="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white px-8 py-3"
+              data-testid="button-run-tests-empty"
+            >
+              <i className="fas fa-rocket mr-2"></i>
+              Start Test Execution
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

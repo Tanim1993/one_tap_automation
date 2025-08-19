@@ -78,6 +78,7 @@ export const testExecutions = pgTable("test_executions", {
   userId: varchar("user_id").notNull().references(() => users.id),
   status: executionStatusEnum("execution_status").default('pending'),
   results: jsonb("results"), // Store test results
+  htmlReport: text("html_report"), // Store Newman HTML report
   duration: integer("duration"), // Duration in milliseconds
   startedAt: timestamp("started_at").defaultNow(),
   completedAt: timestamp("completed_at"),
