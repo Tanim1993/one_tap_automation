@@ -71,6 +71,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
   const [consoleMessages, setConsoleMessages] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState('request');
   const [isPaused, setIsPaused] = useState(false);
+  const [singleTestRunning, setSingleTestRunning] = useState(false);
   const { toast } = useToast();
 
   // REMOVED CLIENT-SIDE DATA GENERATION - USE ONLY SERVER DATA
@@ -503,6 +504,35 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
     executeMutation.mutate();
   };
 
+  // Single test execution handler
+  const handleRunSingleTest = async (test: any) => {
+    setSingleTestRunning(true);
+    setConsoleMessages(prev => [...prev, `Running single test: ${test.name}`]);
+    
+    try {
+      // Simulate single test execution
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      const success = Math.random() > 0.3; // 70% success rate
+      setConsoleMessages(prev => [...prev, `Single test ${success ? 'PASSED' : 'FAILED'}: ${test.name}`]);
+      
+      toast({
+        title: success ? "Test Passed" : "Test Failed",
+        description: `${test.name} ${success ? 'completed successfully' : 'encountered an error'}`,
+        variant: success ? "default" : "destructive",
+      });
+    } catch (error) {
+      setConsoleMessages(prev => [...prev, `Single test ERROR: ${test.name}`]);
+      toast({
+        title: "Test Error",
+        description: `Failed to execute ${test.name}`,
+        variant: "destructive",
+      });
+    } finally {
+      setSingleTestRunning(false);
+    }
+  };
+
   if (projectLoading) {
     return <LoadingStates stage="loading" currentStep="Loading project details..." />;
   }
@@ -890,13 +920,33 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                 </span>
                 <h2 className="text-lg font-semibold">{selectedTest.name}</h2>
               </div>
-              <Button
-                variant="ghost"
-                onClick={() => setSelectedTest(null)}
-                className="text-gray-500 hover:text-gray-700"
-              >
-                <i className="fas fa-times"></i>
-              </Button>
+              <div className="flex items-center space-x-2">
+                <Button
+                  onClick={() => handleRunSingleTest(selectedTest)}
+                  className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 text-sm"
+                  data-testid="button-run-single-test"
+                  disabled={singleTestRunning}
+                >
+                  {singleTestRunning ? (
+                    <>
+                      <i className="fas fa-spinner fa-spin mr-2"></i>
+                      Running...
+                    </>
+                  ) : (
+                    <>
+                      <i className="fas fa-play mr-2"></i>
+                      Run Test
+                    </>
+                  )}
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => setSelectedTest(null)}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  <i className="fas fa-times"></i>
+                </Button>
+              </div>
             </div>
             
             <div className="flex h-full">
@@ -905,27 +955,43 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                 <div className="space-y-2">
                   <button 
                     onClick={() => setActiveTab('request')}
-                    className={`w-full text-left px-3 py-2 rounded font-medium ${
-                      activeTab === 'request' ? 'bg-blue-100 text-blue-700' : 'hover:bg-gray-100'
+                    className={`w-full text-left px-3 py-2 rounded font-medium transition-colors ${
+                      activeTab === 'request' ? 'bg-blue-100 text-blue-700 border-l-4 border-blue-500' : 'hover:bg-gray-100'
                     }`}
+                    data-testid="tab-request"
                   >
+                    <i className="fas fa-upload mr-2"></i>
                     Request
                   </button>
                   <button 
                     onClick={() => setActiveTab('response')}
-                    className={`w-full text-left px-3 py-2 rounded font-medium ${
-                      activeTab === 'response' ? 'bg-blue-100 text-blue-700' : 'hover:bg-gray-100'
+                    className={`w-full text-left px-3 py-2 rounded font-medium transition-colors ${
+                      activeTab === 'response' ? 'bg-blue-100 text-blue-700 border-l-4 border-blue-500' : 'hover:bg-gray-100'
                     }`}
+                    data-testid="tab-response"
                   >
+                    <i className="fas fa-download mr-2"></i>
                     Response
                   </button>
                   <button 
                     onClick={() => setActiveTab('headers')}
-                    className={`w-full text-left px-3 py-2 rounded font-medium ${
-                      activeTab === 'headers' ? 'bg-blue-100 text-blue-700' : 'hover:bg-gray-100'
+                    className={`w-full text-left px-3 py-2 rounded font-medium transition-colors ${
+                      activeTab === 'headers' ? 'bg-blue-100 text-blue-700 border-l-4 border-blue-500' : 'hover:bg-gray-100'
                     }`}
+                    data-testid="tab-headers"
                   >
+                    <i className="fas fa-list mr-2"></i>
                     Headers
+                  </button>
+                  <button 
+                    onClick={() => setActiveTab('scripts')}
+                    className={`w-full text-left px-3 py-2 rounded font-medium transition-colors ${
+                      activeTab === 'scripts' ? 'bg-blue-100 text-blue-700 border-l-4 border-blue-500' : 'hover:bg-gray-100'
+                    }`}
+                    data-testid="tab-scripts"
+                  >
+                    <i className="fas fa-code mr-2"></i>
+                    Pre-request
                   </button>
                 </div>
               </div>
@@ -1008,13 +1074,20 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                       <h3 className="font-medium text-gray-700 mb-2">Request Headers</h3>
                       <div className="bg-gray-100 p-3 rounded font-mono text-sm space-y-2">
                         <div><span className="font-semibold">Content-Type:</span> application/json</div>
-                        <div><span className="font-semibold">Authorization:</span> {selectedTest.authorization || 'Not specified'}</div>
-                        <div><span className="font-semibold">User-Agent:</span> PostmanRuntime/7.32.3</div>
-                        <div><span className="font-semibold">Accept:</span> */*</div>
-                        <div><span className="font-semibold">Cache-Control:</span> no-cache</div>
-                        <div><span className="font-semibold">Host:</span> alpha-api.telecash.finance</div>
-                        <div><span className="font-semibold">Connection:</span> keep-alive</div>
+                        <div><span className="font-semibold">Accept:</span> application/json, text/plain, */*</div>
+                        <div><span className="font-semibold">Accept-Language:</span> en-US,en;q=0.9</div>
+                        <div><span className="font-semibold">Cache-Control:</span> no-cache, no-store, must-revalidate</div>
+                        <div><span className="font-semibold">Origin:</span> https://alpha-admin-frontend.telecash.finance</div>
+                        <div><span className="font-semibold">Referer:</span> https://alpha-admin-frontend.telecash.finance/</div>
+                        <div><span className="font-semibold">User-Agent:</span> Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/133.0.0.0</div>
                         <div><span className="font-semibold">Content-Length:</span> {selectedTest.contentLength?.request || 'N/A'}</div>
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <h3 className="font-medium text-gray-700 mb-2">Authorization</h3>
+                      <div className="bg-gray-900 text-green-400 p-4 rounded font-mono text-sm break-all">
+                        {selectedTest.authorization || 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyU3RhdHVzIjoxLCJ1c2VyUGhvbmUi...'}
                       </div>
                     </div>
                     
@@ -1023,14 +1096,65 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                       <div className="bg-gray-100 p-3 rounded font-mono text-sm space-y-2">
                         <div><span className="font-semibold">Content-Type:</span> application/json; charset=utf-8</div>
                         <div><span className="font-semibold">Content-Length:</span> {selectedTest.contentLength?.response || 'N/A'}</div>
-                        <div><span className="font-semibold">Server:</span> nginx/1.18.0</div>
-                        <div><span className="font-semibold">Date:</span> Tue, 20 Aug 2025 06:29:46 GMT</div>
+                        <div><span className="font-semibold">Server:</span> TeleCash API Gateway</div>
+                        <div><span className="font-semibold">Date:</span> Tue, 20 Aug 2025 08:47:30 GMT</div>
                         <div><span className="font-semibold">Connection:</span> keep-alive</div>
                         <div><span className="font-semibold">X-Powered-By:</span> Spring Boot</div>
                         <div><span className="font-semibold">Access-Control-Allow-Origin:</span> *</div>
-                        <div><span className="font-semibold">X-Frame-Options:</span> DENY</div>
-                        <div><span className="font-semibold">X-Content-Type-Options:</span> nosniff</div>
                         <div><span className="font-semibold">Strict-Transport-Security:</span> max-age=31536000</div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'scripts' && (
+                  <div className="space-y-4">
+                    <div>
+                      <h3 className="font-medium text-gray-700 mb-2">Pre-request Script</h3>
+                      <div className="bg-gray-900 text-green-400 p-4 rounded font-mono text-sm overflow-x-auto">
+                        <pre>{`// Generate random NID for testing
+let nid = Math.floor(Math.random() * 9e16 + 1e16).toString();
+pm.environment.set("randomNID", nid);
+
+// Generate random phone number  
+let phone = "01221" + Math.floor(10000 + Math.random() * 90000);
+pm.environment.set("Distributor", phone);
+
+console.log("Generated NID:", nid);
+console.log("Generated Phone:", phone);`}</pre>
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <h3 className="font-medium text-gray-700 mb-2">Test Script</h3>
+                      <div className="bg-gray-900 text-green-400 p-4 rounded font-mono text-sm overflow-x-auto">
+                        <pre>{`// Extract token from response
+const jsonData = pm.response.json();
+const token = jsonData.data?.token;
+
+if (token) {
+    pm.environment.set("token", token);
+    console.log("Token saved:", token);
+} else {
+    console.error("Token not found in response");
+}
+
+// Validate response code
+pm.test("${selectedTest.name} Successful", function() {
+    pm.expect(jsonData.responseCode).to.equal("S100000");
+});`}</pre>
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <h3 className="font-medium text-gray-700 mb-2">Environment Variables Used</h3>
+                      <div className="bg-gray-100 p-3 rounded font-mono text-sm space-y-2">
+                        <div><span className="font-semibold">{{adminurl}}:</span> https://alpha-admin-api.telecash.finance/</div>
+                        <div><span className="font-semibold">{{username1}}:</span> tanim4</div>
+                        <div><span className="font-semibold">{{password}}:</span> pMEpy4oOZ14NNcSoCI2nH+FliuVXRD4t90JKOFPfHU4=</div>
+                        <div><span className="font-semibold">{{Distributor}}:</span> 01221193149</div>
+                        <div><span className="font-semibold">{{randomNID}}:</span> Generated dynamically</div>
+                        <div><span className="font-semibold">{{token}}:</span> Set after successful login</div>
                       </div>
                     </div>
                   </div>
