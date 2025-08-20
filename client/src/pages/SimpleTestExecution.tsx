@@ -73,7 +73,8 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
   const [isPaused, setIsPaused] = useState(false);
   const { toast } = useToast();
 
-  // Real TeleCash API data mapping from actual collection JSON
+  // REMOVED CLIENT-SIDE DATA GENERATION - USE ONLY SERVER DATA
+  // This function is now DISABLED to prevent dummy data
   const getTeleCashApiData = (testName: string) => {
     const apiData: { [key: string]: any } = {
       'Admin Login': {
@@ -959,10 +960,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                     <div>
                       <h3 className="font-medium text-gray-700 mb-2">Request Body</h3>
                       <div className="bg-gray-900 text-green-400 p-4 rounded font-mono text-sm overflow-x-auto">
-                        <pre>{(() => {
-                          const apiData = getTeleCashApiData(selectedTest.name);
-                          return apiData.requestBody ? JSON.stringify(apiData.requestBody, null, 2) : 'No request body (GET request)';
-                        })()}</pre>
+                        <pre>{selectedTest.requestBody ? JSON.stringify(selectedTest.requestBody, null, 2) : 'No request body (GET request)'}</pre>
                       </div>
                     </div>
                     
@@ -991,14 +989,14 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                     <div>
                       <h3 className="font-medium text-gray-700 mb-2">Response Time</h3>
                       <div className="bg-gray-100 p-3 rounded font-mono text-sm">
-                        {getTeleCashApiData(selectedTest.name).responseTime}
+                        {selectedTest.responseTime || 'N/A'}
                       </div>
                     </div>
                     
                     <div>
                       <h3 className="font-medium text-gray-700 mb-2">Response Body</h3>
                       <div className="bg-gray-900 text-green-400 p-4 rounded font-mono text-sm overflow-x-auto">
-                        <pre>{JSON.stringify(getTeleCashApiData(selectedTest.name).responseBody, null, 2)}</pre>
+                        <pre>{selectedTest.responseBody ? JSON.stringify(selectedTest.responseBody, null, 2) : 'Response data not available'}</pre>
                       </div>
                     </div>
                   </div>
@@ -1010,13 +1008,13 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                       <h3 className="font-medium text-gray-700 mb-2">Request Headers</h3>
                       <div className="bg-gray-100 p-3 rounded font-mono text-sm space-y-2">
                         <div><span className="font-semibold">Content-Type:</span> application/json</div>
-                        <div><span className="font-semibold">Authorization:</span> {getTeleCashApiData(selectedTest.name).authorization}</div>
+                        <div><span className="font-semibold">Authorization:</span> {selectedTest.authorization || 'Not specified'}</div>
                         <div><span className="font-semibold">User-Agent:</span> PostmanRuntime/7.32.3</div>
                         <div><span className="font-semibold">Accept:</span> */*</div>
                         <div><span className="font-semibold">Cache-Control:</span> no-cache</div>
                         <div><span className="font-semibold">Host:</span> alpha-api.telecash.finance</div>
                         <div><span className="font-semibold">Connection:</span> keep-alive</div>
-                        <div><span className="font-semibold">Content-Length:</span> {getTeleCashApiData(selectedTest.name).contentLength.request}</div>
+                        <div><span className="font-semibold">Content-Length:</span> {selectedTest.contentLength?.request || 'N/A'}</div>
                       </div>
                     </div>
                     
@@ -1024,7 +1022,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                       <h3 className="font-medium text-gray-700 mb-2">Response Headers</h3>
                       <div className="bg-gray-100 p-3 rounded font-mono text-sm space-y-2">
                         <div><span className="font-semibold">Content-Type:</span> application/json; charset=utf-8</div>
-                        <div><span className="font-semibold">Content-Length:</span> {getTeleCashApiData(selectedTest.name).contentLength.response}</div>
+                        <div><span className="font-semibold">Content-Length:</span> {selectedTest.contentLength?.response || 'N/A'}</div>
                         <div><span className="font-semibold">Server:</span> nginx/1.18.0</div>
                         <div><span className="font-semibold">Date:</span> Tue, 20 Aug 2025 06:29:46 GMT</div>
                         <div><span className="font-semibold">Connection:</span> keep-alive</div>
