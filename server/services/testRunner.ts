@@ -146,18 +146,40 @@ class TestRunner {
         console.log('Using environment variables from database for project:', project.name);
         console.log('Environment data type:', typeof project.environmentVariables);
         
-        // The environment variables are already in Postman format from upload
-        // Just write them directly to temp file
-        environmentPath = await this.createTempFile(JSON.stringify(project.environmentVariables), 'json');
-        console.log('Successfully created environment file from uploaded Postman environment');
-        
-        // Debug: show some environment values
         const envData = project.environmentVariables as any;
+        
+        // Check if it's already in Postman format or flat key-value pairs
+        let postmanEnvironment;
         if (envData.values && Array.isArray(envData.values)) {
-          console.log('Environment has', envData.values.length, 'variables');
-          const baseurl = envData.values.find((v: any) => v.key === 'baseurl');
-          console.log('baseurl value:', baseurl?.value);
+          // Already in Postman format
+          postmanEnvironment = envData;
+          console.log('Environment already in Postman format');
+        } else {
+          // Convert flat key-value pairs to Postman format
+          console.log('Converting flat environment variables to Postman format');
+          postmanEnvironment = {
+            id: `${project.id}-environment`,
+            name: `${project.name} Environment`,
+            values: Object.entries(envData).map(([key, value]) => ({
+              key,
+              value: value?.toString() || '',
+              enabled: true
+            })),
+            _postman_variable_scope: "environment"
+          };
+          console.log('Converted environment variables:', Object.keys(envData).length, 'variables');
         }
+        
+        environmentPath = await this.createTempFile(JSON.stringify(postmanEnvironment), 'json');
+        console.log('Successfully created environment file from database');
+        
+        // Debug: show key environment values
+        const values = postmanEnvironment.values || [];
+        console.log('Environment has', values.length, 'variables');
+        const baseurl = values.find((v: any) => v.key === 'baseurl');
+        const adminurl = values.find((v: any) => v.key === 'adminurl');
+        console.log('baseurl value:', baseurl?.value);
+        console.log('adminurl value:', adminurl?.value);
       } else {
         console.log('No environment variables found in database, proceeding without environment');
       }
@@ -211,6 +233,21 @@ class TestRunner {
       if (environmentPath) {
         newmanOptions.environment = environmentPath;
         console.log('Newman will use environment file:', environmentPath);
+        
+        // DEBUG: Read and verify environment file content
+        try {
+          const envContent = await fs.readFile(environmentPath, 'utf8');
+          console.log('Environment file content preview:', envContent.substring(0, 500));
+          const envParsed = JSON.parse(envContent);
+          console.log('Environment parsed successfully, has values:', !!envParsed.values);
+          if (envParsed.values) {
+            console.log('Number of environment variables:', envParsed.values.length);
+            const baseurlVar = envParsed.values.find((v: any) => v.key === 'baseurl');
+            console.log('Found baseurl variable:', !!baseurlVar, 'value:', baseurlVar?.value);
+          }
+        } catch (debugError) {
+          console.error('Failed to read environment file for debugging:', debugError);
+        }
       } else {
         console.log('Newman will run without environment variables');
       }
