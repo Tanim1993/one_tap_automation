@@ -531,7 +531,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                 data-testid="badge-tests-available"
               >
                 <i className="fas fa-database"></i>
-                <span>{projectTests?.length || 0} Tests Available</span>
+                <span>{Array.isArray(projectTests) ? projectTests.length : 0} Tests Available</span>
                 <i className={`fas ${showTestList ? 'fa-chevron-up' : 'fa-chevron-down'} ml-1`}></i>
               </Badge>
             </div>
@@ -725,7 +725,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
               </Button>
             </div>
             <div className="flex items-center justify-between mt-2">
-              <p className="text-sm text-gray-600">{projectTests?.length || 0} tests available</p>
+              <p className="text-sm text-gray-600">{Array.isArray(projectTests) ? projectTests.length : 0} tests available</p>
               {liveExecution.isRunning && (
                 <div className="flex items-center justify-between w-full">
                   <div className="flex items-center space-x-4 text-xs">

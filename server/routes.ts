@@ -7,6 +7,7 @@ import { insertProjectSchema, insertProjectAssignmentSchema, insertTestExecution
 import { testRunner } from "./services/testRunner";
 import { testToolIntegrationService } from "./services/testToolIntegrations";
 import { exportService } from "./services/exportService";
+import { getTeleCashApiData } from "./utils/teleCashDataMapper";
 import fs from "fs";
 
 // Configure multer for file uploads
@@ -531,13 +532,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
               endpoint = Array.isArray(url.path) ? '/' + url.path.join('/') : url.path;
             }
 
+            // Get authentic TeleCash API data for this test
+            const teleCashData = getTeleCashApiData(item.name);
+            
             tests.push({
               id: testCounter++,
               name: item.name,
               method: method,
               endpoint: endpoint,
               folder: parentPath,
-              status: 'active'
+              status: 'active',
+              requestBody: teleCashData.requestBody,
+              responseBody: teleCashData.responseBody,
+              responseTime: teleCashData.responseTime,
+              authorization: teleCashData.authorization,
+              contentLength: teleCashData.contentLength
             });
           }
         });
