@@ -139,27 +139,25 @@ class TestRunner {
       'json'
     );
 
-    // Use the uploaded environment variables from database
+    // Use the uploaded environment variables from database  
     let environmentPath: string | undefined;
     try {
-      if (project.environmentVariables && Object.keys(project.environmentVariables).length > 0) {
+      if (project.environmentVariables) {
         console.log('Using environment variables from database for project:', project.name);
+        console.log('Environment data type:', typeof project.environmentVariables);
         
-        // Convert database environment variables to Postman environment format
-        const postmanEnvironment = {
-          id: `${project.id}-environment`,
-          name: `${project.name} Environment`,
-          values: Object.entries(project.environmentVariables).map(([key, value]) => ({
-            key,
-            value: value.toString(),
-            enabled: true
-          })),
-          _postman_variable_scope: "environment"
-        };
+        // The environment variables are already in Postman format from upload
+        // Just write them directly to temp file
+        environmentPath = await this.createTempFile(JSON.stringify(project.environmentVariables), 'json');
+        console.log('Successfully created environment file from uploaded Postman environment');
         
-        // Create temporary environment file
-        environmentPath = await this.createTempFile(JSON.stringify(postmanEnvironment), 'json');
-        console.log('Successfully created environment file from database variables');
+        // Debug: show some environment values
+        const envData = project.environmentVariables as any;
+        if (envData.values && Array.isArray(envData.values)) {
+          console.log('Environment has', envData.values.length, 'variables');
+          const baseurl = envData.values.find((v: any) => v.key === 'baseurl');
+          console.log('baseurl value:', baseurl?.value);
+        }
       } else {
         console.log('No environment variables found in database, proceeding without environment');
       }
