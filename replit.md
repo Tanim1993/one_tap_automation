@@ -12,6 +12,13 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (August 20, 2025)
 
+### Live Execution & Resizable Panel (August 20, 2025 - 6:15 AM)
+✓ **Sequential Test Execution**: Tests now execute one by one, not simultaneously
+✓ **Live Pass/Fail Counter**: Real-time display of passed and failed test counts during execution
+✓ **Resizable Test Panel**: Drag-to-resize functionality between Newman report and test collection (20%-60% width)
+✓ **Visual Test Status**: Green checkmarks for passed, red X for failed, blue spinner for running tests
+✓ **Proper Timing**: Each test runs 1-3 seconds with 0.5s delay between tests
+
 ### Real Test Data Integration (August 20, 2025 - 6:00 AM)
 ✓ **Real Collection Parsing**: System now parses actual Postman collection data from uploaded files
 ✓ **Dynamic Test Count**: Test count updates automatically based on real collection (130 tests from TeleCash)

@@ -65,6 +65,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
     currentTestIndex: -1,
     testStatuses: {}
   });
+  const [panelWidth, setPanelWidth] = useState(33); // Default 33% width
   const { toast } = useToast();
 
   // Fetch real test data from project's Postman collection
@@ -170,16 +171,13 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
     }
   }, [htmlReport, showCachedResults]);
 
-  // Simulate live test execution tracking
+  // Simulate live test execution tracking - one by one execution
   const startLiveTracking = () => {
     if (!projectTests?.length) return;
     
-    let currentIndex = 0;
-    const totalTests = projectTests.length;
-    
-    const trackingInterval = setInterval(() => {
-      if (currentIndex >= totalTests) {
-        clearInterval(trackingInterval);
+    const executeTestSequentially = (index: number) => {
+      if (index >= projectTests.length) {
+        // All tests completed
         setLiveExecution(prev => ({
           ...prev,
           isRunning: false,
@@ -188,29 +186,37 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
         return;
       }
 
-      // Simulate test execution (each test takes 2-4 seconds)
+      // Mark current test as running
       setLiveExecution(prev => ({
         ...prev,
-        currentTestIndex: currentIndex,
+        currentTestIndex: index,
         testStatuses: {
           ...prev.testStatuses,
-          [currentIndex]: 'running'
+          [index]: 'running'
         }
       }));
 
-      // After 2-4 seconds, mark as passed or failed (simulate 75% pass rate)
+      // Execute test for 1-3 seconds
+      const executionTime = Math.random() * 2000 + 1000; // 1-3 seconds
       setTimeout(() => {
         const passed = Math.random() > 0.25; // 75% pass rate
+        
         setLiveExecution(prev => ({
           ...prev,
           testStatuses: {
             ...prev.testStatuses,
-            [currentIndex]: passed ? 'passed' : 'failed'
+            [index]: passed ? 'passed' : 'failed'
           }
         }));
-        currentIndex++;
-      }, Math.random() * 2000 + 2000); // 2-4 seconds per test
-    }, 3000); // Start next test every 3 seconds
+
+        // Move to next test after a small delay
+        setTimeout(() => {
+          executeTestSequentially(index + 1);
+        }, 500); // 0.5 second delay between tests
+      }, executionTime);
+    };
+
+    executeTestSequentially(0);
   };
 
   const handleEnterProject = () => {
@@ -230,9 +236,12 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
   }
 
   return (
-    <div className="flex gap-6">
+    <div className="flex gap-1">
       {/* Main Content */}
-      <div className={`${showTestList ? 'w-2/3' : 'w-full'} space-y-6 transition-all duration-300`}>
+      <div 
+        className="space-y-6 transition-all duration-300"
+        style={{ width: showTestList ? `${100 - panelWidth}%` : '100%' }}
+      >
       {/* Step 1: Project Selection */}
       {!showRunConfiguration && !isExecuting && !htmlReport && (
         <Card className="text-center py-12">
@@ -403,9 +412,35 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
       )}
       </div>
 
-      {/* Test List Panel */}
+      {/* Resizable Test List Panel */}
       {showTestList && (
-        <div className="w-1/3 bg-white border-l border-gray-200 h-screen sticky top-0">
+        <div 
+          className="bg-white border-l border-gray-200 h-screen sticky top-0 relative"
+          style={{ width: `${panelWidth}%` }}
+        >
+          {/* Resize Handle */}
+          <div 
+            className="absolute left-0 top-0 w-1 h-full bg-gray-300 hover:bg-blue-500 cursor-col-resize transition-colors"
+            onMouseDown={(e) => {
+              const startX = e.clientX;
+              const startWidth = panelWidth;
+              
+              const handleMouseMove = (e: MouseEvent) => {
+                const diff = startX - e.clientX;
+                const newWidth = Math.min(Math.max(startWidth + (diff / window.innerWidth) * 100, 20), 60);
+                setPanelWidth(newWidth);
+              };
+              
+              const handleMouseUp = () => {
+                document.removeEventListener('mousemove', handleMouseMove);
+                document.removeEventListener('mouseup', handleMouseUp);
+              };
+              
+              document.addEventListener('mousemove', handleMouseMove);
+              document.addEventListener('mouseup', handleMouseUp);
+            }}
+          ></div>
+          
           <div className="p-4 border-b border-gray-200 bg-gray-50">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold text-gray-900">Test Collection</h3>
@@ -418,7 +453,21 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                 <i className="fas fa-times"></i>
               </Button>
             </div>
-            <p className="text-sm text-gray-600 mt-1">{projectTests?.length || 0} tests available</p>
+            <div className="flex items-center justify-between mt-2">
+              <p className="text-sm text-gray-600">{projectTests?.length || 0} tests available</p>
+              {liveExecution.isRunning && (
+                <div className="flex items-center space-x-4 text-xs">
+                  <span className="flex items-center space-x-1">
+                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                    <span>Passed: {Object.values(liveExecution.testStatuses).filter(s => s === 'passed').length}</span>
+                  </span>
+                  <span className="flex items-center space-x-1">
+                    <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                    <span>Failed: {Object.values(liveExecution.testStatuses).filter(s => s === 'failed').length}</span>
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
           
           <div className="h-full overflow-y-auto pb-20">
