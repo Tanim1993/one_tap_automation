@@ -168,14 +168,7 @@ export default function UserProjectCard({ project }: UserProjectCardProps) {
                 Enter
               </Button>
               
-              {/* Status badge */}
-              <span 
-                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(currentStatus || 'pending')}`}
-                data-testid={`badge-status-${project.id}`}
-              >
-                <i className={`${getStatusIcon(currentStatus || 'pending')} mr-1.5`}></i>
-                {getStatusText(currentStatus || 'pending')}
-              </span>
+
             </div>
           </div>
 
@@ -192,18 +185,7 @@ export default function UserProjectCard({ project }: UserProjectCardProps) {
             </div>
           )}
 
-          {/* Running Progress */}
-          {isRunning && (
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
-              <div className="flex items-center space-x-2">
-                <div className="animate-spin w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full"></div>
-                <div className="flex-1">
-                  <p className="text-sm text-blue-800 font-medium">Running Tests...</p>
-                  <p className="text-sm text-blue-700">This may take a few minutes to complete</p>
-                </div>
-              </div>
-            </div>
-          )}
+
 
 
         </CardContent>
