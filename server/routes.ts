@@ -963,9 +963,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Write temporary files
       fs.writeFileSync(tempCollectionPath, JSON.stringify(singleTestCollection, null, 2));
+      console.log('Written collection file:', tempCollectionPath);
       
+      // Write environment variables if provided
       if (project.environmentVariables) {
         fs.writeFileSync(tempEnvPath, JSON.stringify(project.environmentVariables, null, 2));
+        console.log('Written environment file:', tempEnvPath);
+        console.log('Environment content preview:', JSON.stringify(project.environmentVariables, null, 2).substring(0, 500));
+      } else {
+        console.log('No environment variables found for project');
       }
       
       // Execute with Newman
@@ -986,6 +992,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (project.environmentVariables && fs.existsSync(tempEnvPath)) {
         newmanOptions.environment = tempEnvPath;
+        console.log('Using environment file:', tempEnvPath);
+      } else {
+        console.log('WARNING: No environment file being used!');
       }
       
       newman.run(newmanOptions, (err, summary) => {
