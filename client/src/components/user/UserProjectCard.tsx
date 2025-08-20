@@ -161,7 +161,7 @@ export default function UserProjectCard({ project }: UserProjectCardProps) {
               <Button
                 onClick={() => navigate(`/test/${project.id}`)}
                 size="sm"
-                className="bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white border-0 shadow-md hover:shadow-lg transition-all duration-200"
+                className="inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 hover:bg-primary/90 h-9 rounded-md px-3 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white border-0 shadow-md hover:shadow-lg transition-all duration-200 pl-[12px] pr-[12px] mt-[29px] mb-[29px]"
                 data-testid={`button-enter-${project.id}`}
               >
                 <i className="fas fa-arrow-right mr-2"></i>
