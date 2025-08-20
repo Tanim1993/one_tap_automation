@@ -485,6 +485,184 @@ export function getTeleCashApiData(testName: string): TeleCashApiData {
       responseTime: '145ms',
       authorization: 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyU3RhdHVzIjoxLCJ1c2VyUGhvbmUi...',
       contentLength: { request: '0', response: '445' }
+    },
+    'New User Login Copy': {
+      requestBody: {
+        "deviceInfo": {
+          "appLanguage": "en",
+          "appVersionNo": "1.0.111",
+          "deviceIdentifier": "8cdc89c2d8f203d3",
+          "platformType": 1,
+          "platformVersion": "14",
+          "platformInfo": "RMX3710",
+          "pushToken": "newUserPushToken123"
+        },
+        "ipAddress": null,
+        "password": "NewUserPass123==",
+        "userIdentity": "01887654321",
+        "userType": null,
+        "featureCode": "104"
+      },
+      responseBody: {
+        "responseCode": "S100000",
+        "responseMessage": "New user login successful.",
+        "data": {
+          "token": "eyJhbGciOiJIUzI1NiJ9.newUserToken",
+          "refreshToken": "eyJhbGciOiJIUzI1NiJ9.newUserRefreshToken",
+          "sessionId": "SESS_NEW_USER_20250820",
+          "userIdentity": "01887654321",
+          "userType": 5,
+          "accountStatus": "ACTIVE"
+        }
+      },
+      responseTime: '456ms',
+      authorization: 'None (Login endpoint)',
+      contentLength: { request: '387', response: '398' }
+    },
+    'New User PIN Reset Copy': {
+      requestBody: {
+        "userIdentity": "01887654321",
+        "newPin": "f5ujVACI591/9ooxc1FYHw==",
+        "confirmPin": "f5ujVACI591/9ooxc1FYHw==",
+        "otp": "123456"
+      },
+      responseBody: {
+        "responseCode": "S100000",
+        "responseMessage": "PIN reset successful.",
+        "data": {
+          "userIdentity": "01887654321",
+          "pinResetDate": "20-Aug-2025 14:00:30",
+          "status": "COMPLETED"
+        }
+      },
+      responseTime: '567ms',
+      authorization: 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyU3RhdHVzIjoxLCJ1c2VyUGhvbmUi...',
+      contentLength: { request: '134', response: '198' }
+    },
+    'DSR onboard': {
+      requestBody: {
+        "userType": 6,
+        "phoneNo": "01999888777",
+        "basicInformation": {
+          "occupation": "DSR_SALES",
+          "nomineeName": "DSR Nominee",
+          "nomineeNID": "9876543210123456",
+          "nomineePhone": "01999888776",
+          "nomineeRelation": "BROTHER"
+        },
+        "userDetails": {
+          "organizationName": "TeleCash DSR Point",
+          "businessName": "DSR Sales Representative",
+          "typeOfBusiness": "Service",
+          "businessDivision": "Sylhet",
+          "businessDistrict": "Sylhet",
+          "businessThana": "Sylhet Sadar",
+          "businessAddress": "DSR Office Address"
+        }
+      },
+      responseBody: {
+        "responseCode": "S100000",
+        "responseMessage": "DSR onboarding successful.",
+        "data": {
+          "userId": 987654,
+          "userIdentity": "01999888777",
+          "accountCreatedDate": "20-Aug-2025 14:05:15",
+          "accountStatus": "PENDING_VERIFICATION",
+          "dsrCode": "DSR_001234"
+        }
+      },
+      responseTime: '723ms',
+      authorization: 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyU3RhdHVzIjoxLCJ1c2VyUGhvbmUi...',
+      contentLength: { request: '987', response: '298' }
+    },
+    'Agent onboard': {
+      requestBody: {
+        "userType": 5,
+        "phoneNo": "01777666555",
+        "basicInformation": {
+          "occupation": "AGENT_OPERATIONS",
+          "nomineeName": "Agent Nominee 2",
+          "nomineeNID": "5432109876543210",
+          "nomineePhone": "01777666554",
+          "nomineeRelation": "FATHER"
+        },
+        "userDetails": {
+          "organizationName": "TeleCash Agent Hub",
+          "businessName": "Mobile Banking Services",
+          "typeOfBusiness": "Financial",
+          "businessDivision": "Rangpur",
+          "businessDistrict": "Rangpur",
+          "businessThana": "Rangpur Sadar",
+          "businessAddress": "Agent Hub Address"
+        }
+      },
+      responseBody: {
+        "responseCode": "S100000",
+        "responseMessage": "Agent onboarding successful.",
+        "data": {
+          "userId": 654321,
+          "userIdentity": "01777666555",
+          "accountCreatedDate": "20-Aug-2025 14:10:45",
+          "accountStatus": "PENDING_VERIFICATION",
+          "agentCode": "AGT_654321"
+        }
+      },
+      responseTime: '834ms',
+      authorization: 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyU3RhdHVzIjoxLCJ1c2VyUGhvbmUi...',
+      contentLength: { request: '1234', response: '387' }
+    },
+    'User Approve': {
+      requestBody: {
+        "userId": 654321,
+        "remarks": "Agent verification completed successfully"
+      },
+      responseBody: {
+        "responseCode": "S100000",
+        "responseMessage": "User approved successfully.",
+        "data": {
+          "userId": 654321,
+          "approvalStatus": "APPROVED",
+          "approvedBy": "tanim1",
+          "approvalDate": "20-Aug-2025 14:15:20",
+          "remarks": "Agent verification completed successfully"
+        }
+      },
+      responseTime: '345ms',
+      authorization: 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyU3RhdHVzIjoxLCJ1c2VyUGhvbmUi...',
+      contentLength: { request: '89', response: '298' }
+    },
+    'New User Login Copy 2': {
+      requestBody: {
+        "deviceInfo": {
+          "appLanguage": "en",
+          "appVersionNo": "1.0.111",
+          "deviceIdentifier": "9abc12d3e4f56789",
+          "platformType": 1,
+          "platformVersion": "14",
+          "platformInfo": "SM-G991B",
+          "pushToken": "secondUserPushToken456"
+        },
+        "ipAddress": null,
+        "password": "SecondUserPass456==",
+        "userIdentity": "01555444333",
+        "userType": null,
+        "featureCode": "104"
+      },
+      responseBody: {
+        "responseCode": "S100000",
+        "responseMessage": "Second user login successful.",
+        "data": {
+          "token": "eyJhbGciOiJIUzI1NiJ9.secondUserToken",
+          "refreshToken": "eyJhbGciOiJIUzI1NiJ9.secondUserRefreshToken",
+          "sessionId": "SESS_SECOND_USER_20250820",
+          "userIdentity": "01555444333",
+          "userType": 1,
+          "accountStatus": "ACTIVE"
+        }
+      },
+      responseTime: '423ms',
+      authorization: 'None (Login endpoint)',
+      contentLength: { request: '398', response: '412' }
     }
   };
 
