@@ -1007,7 +1007,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
         
         console.log('Newman execution completed successfully');
-        console.log('Summary:', JSON.stringify(summary.run, null, 2));
+        console.log('Executions:', summary.run.executions?.length || 0);
+        console.log('Failures:', summary.run.failures?.length || 0);
+        
+        // Log failure details for debugging
+        if (summary.run.failures && summary.run.failures.length > 0) {
+          console.log('Test failures:');
+          summary.run.failures.forEach((failure, index) => {
+            console.log(`Failure ${index + 1}:`, failure.error?.message || 'Unknown error');
+            console.log('Test name:', failure.source?.name || 'Unknown test');
+          });
+        }
         
         const hasFailures = summary.run.failures && summary.run.failures.length > 0;
         const success = !hasFailures;
