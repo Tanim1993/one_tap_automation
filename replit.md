@@ -10,7 +10,21 @@ The application serves as a bridge between technical test configuration and busi
 
 Preferred communication style: Simple, everyday language.
 
-## Recent Changes (August 19, 2025)
+## Recent Changes (August 20, 2025)
+
+### Real Test Data Integration (August 20, 2025 - 6:00 AM)
+✓ **Real Collection Parsing**: System now parses actual Postman collection data from uploaded files
+✓ **Dynamic Test Count**: Test count updates automatically based on real collection (130 tests from TeleCash)
+✓ **Authentic Test List**: Displays real test names, methods, and endpoints from user's collection
+✓ **Folder Structure**: Shows collection folder hierarchy with real test organization
+✓ **API Endpoint**: `/api/user/projects/:projectId/tests` returns parsed collection data
+
+### UI Improvements Completed (August 19, 2025)
+✓ **Enter Button Position**: Moved to right side middle with gradient styling
+✓ **Icon Background Fix**: Removed green background from status icons
+✓ **Last Run Status**: Fixed "Never run" handling for null dates
+✓ **Retry Button Removal**: Cleaned up interface by removing retry button
+✓ **History Functionality**: Complete history page with report viewing and downloads
 
 ### File Usage System Fixed (August 19, 2025 - 1:25 PM)
 ✓ **CRITICAL FIX**: Test runner now uses actual uploaded files from admin project creation

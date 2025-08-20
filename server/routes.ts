@@ -509,11 +509,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Parse the Postman collection from project configuration
-      const tests = [];
+      const tests: any[] = [];
       let testCounter = 1;
 
       const parsePostmanItems = (items: any[], parentPath: string = '') => {
-        items.forEach((item) => {
+        items.forEach((item: any) => {
           if (item.item) {
             // This is a folder, recursively parse its items
             parsePostmanItems(item.item, parentPath ? `${parentPath} > ${item.name}` : item.name);
@@ -543,8 +543,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       };
 
-      if (project.configuration && project.configuration.item) {
-        parsePostmanItems(project.configuration.item);
+      if (project.configuration && (project.configuration as any).item) {
+        parsePostmanItems((project.configuration as any).item);
       }
 
       res.json(tests);
