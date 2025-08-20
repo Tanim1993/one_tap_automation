@@ -58,52 +58,11 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
   const [timeDelay, setTimeDelay] = useState(0);
   const { toast } = useToast();
 
-  // Mock test data - in real app this would come from the project configuration
-  const testList = [
-    { id: 1, name: "User Authentication Test", method: "POST", endpoint: "/api/auth/login", status: "active" },
-    { id: 2, name: "Get User Profile", method: "GET", endpoint: "/api/users/profile", status: "active" },
-    { id: 3, name: "Update User Profile", method: "PUT", endpoint: "/api/users/profile", status: "active" },
-    { id: 4, name: "Create New Project", method: "POST", endpoint: "/api/projects", status: "active" },
-    { id: 5, name: "Get All Projects", method: "GET", endpoint: "/api/projects", status: "active" },
-    { id: 6, name: "Update Project Status", method: "PATCH", endpoint: "/api/projects/{id}", status: "active" },
-    { id: 7, name: "Delete Project", method: "DELETE", endpoint: "/api/projects/{id}", status: "active" },
-    { id: 8, name: "Assign User to Project", method: "POST", endpoint: "/api/projects/{id}/assign", status: "active" },
-    { id: 9, name: "Execute Test Suite", method: "POST", endpoint: "/api/projects/{id}/execute", status: "active" },
-    { id: 10, name: "Get Test Results", method: "GET", endpoint: "/api/executions/{id}", status: "active" },
-    { id: 11, name: "Download Test Report", method: "GET", endpoint: "/api/executions/{id}/report", status: "active" },
-    { id: 12, name: "Get Admin Statistics", method: "GET", endpoint: "/api/admin/stats", status: "active" },
-  ];
-
-  // Add more tests to reach 132
-  const generateTests = () => {
-    const baseTests = [...testList];
-    const endpoints = [
-      { name: "Balance Check", method: "GET", endpoint: "/api/telecash/balance" },
-      { name: "Transfer Funds", method: "POST", endpoint: "/api/telecash/transfer" },
-      { name: "Transaction History", method: "GET", endpoint: "/api/telecash/transactions" },
-      { name: "Account Verification", method: "POST", endpoint: "/api/telecash/verify" },
-      { name: "PIN Validation", method: "POST", endpoint: "/api/telecash/validate-pin" },
-      { name: "Mobile Money Transfer", method: "POST", endpoint: "/api/telecash/mobile-transfer" },
-      { name: "Bill Payment", method: "POST", endpoint: "/api/telecash/bill-payment" },
-      { name: "Airtime Purchase", method: "POST", endpoint: "/api/telecash/airtime" },
-      { name: "Merchant Payment", method: "POST", endpoint: "/api/telecash/merchant-pay" },
-      { name: "Cashout Request", method: "POST", endpoint: "/api/telecash/cashout" },
-    ];
-
-    for (let i = 0; i < 120; i++) {
-      const endpoint = endpoints[i % endpoints.length];
-      baseTests.push({
-        id: 13 + i,
-        name: `${endpoint.name} ${Math.floor(i / endpoints.length) + 1}`,
-        method: endpoint.method,
-        endpoint: endpoint.endpoint,
-        status: "active"
-      });
-    }
-    return baseTests;
-  };
-
-  const allTests = generateTests();
+  // Fetch real test data from project's Postman collection
+  const { data: projectTests, isLoading: testsLoading } = useQuery({
+    queryKey: [`/api/user/projects/${projectId}/tests`],
+    enabled: !!projectId,
+  });
 
   // Get project details
   const { data: project, isLoading: projectLoading } = useQuery({
@@ -233,7 +192,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                 data-testid="badge-tests-available"
               >
                 <i className="fas fa-database"></i>
-                <span>132 Tests Available</span>
+                <span>{projectTests?.length || 0} Tests Available</span>
                 <i className={`fas ${showTestList ? 'fa-chevron-up' : 'fa-chevron-down'} ml-1`}></i>
               </Badge>
             </div>
@@ -400,12 +359,21 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                 <i className="fas fa-times"></i>
               </Button>
             </div>
-            <p className="text-sm text-gray-600 mt-1">132 tests available</p>
+            <p className="text-sm text-gray-600 mt-1">{projectTests?.length || 0} tests available</p>
           </div>
           
           <div className="h-full overflow-y-auto pb-20">
             <div className="p-4 space-y-3">
-              {allTests.map((test, index) => (
+              {testsLoading ? (
+                <div className="space-y-3">
+                  {[1, 2, 3, 4, 5].map(i => (
+                    <div key={i} className="border border-gray-200 rounded-lg p-3 animate-pulse">
+                      <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
+                      <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                    </div>
+                  ))}
+                </div>
+              ) : projectTests?.map((test: any, index: number) => (
                 <div
                   key={test.id}
                   className="border border-gray-200 rounded-lg p-3 hover:bg-gray-50 transition-colors"
@@ -431,6 +399,11 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                       <h4 className="text-sm font-medium text-gray-900 mb-1">
                         {test.name}
                       </h4>
+                      {test.folder && (
+                        <p className="text-xs text-blue-600 mb-1 font-medium">
+                          📁 {test.folder}
+                        </p>
+                      )}
                       <p className="text-xs text-gray-600 font-mono bg-gray-50 px-2 py-1 rounded">
                         {test.endpoint}
                       </p>
@@ -440,7 +413,11 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                     </div>
                   </div>
                 </div>
-              ))}
+              )) || (
+                <div className="text-center py-8">
+                  <p className="text-gray-500">No tests available</p>
+                </div>
+              )}
             </div>
           </div>
         </div>

@@ -494,6 +494,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get project tests from Postman collection
+  app.get('/api/user/projects/:projectId/tests', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const projectId = req.params.projectId;
+
+      // Verify user has access to project
+      const userProjects = await storage.getUserProjects(userId);
+      const project = userProjects.find(p => p.id === projectId);
+      
+      if (!project) {
+        return res.status(404).json({ message: 'Project not found' });
+      }
+
+      // Parse the Postman collection from project configuration
+      const tests = [];
+      let testCounter = 1;
+
+      const parsePostmanItems = (items: any[], parentPath: string = '') => {
+        items.forEach((item) => {
+          if (item.item) {
+            // This is a folder, recursively parse its items
+            parsePostmanItems(item.item, parentPath ? `${parentPath} > ${item.name}` : item.name);
+          } else if (item.request) {
+            // This is a request
+            const method = item.request.method || 'GET';
+            const url = item.request.url;
+            let endpoint = '';
+            
+            if (typeof url === 'string') {
+              endpoint = url;
+            } else if (url && url.raw) {
+              endpoint = url.raw;
+            } else if (url && url.path) {
+              endpoint = Array.isArray(url.path) ? '/' + url.path.join('/') : url.path;
+            }
+
+            tests.push({
+              id: testCounter++,
+              name: item.name,
+              method: method,
+              endpoint: endpoint,
+              folder: parentPath,
+              status: 'active'
+            });
+          }
+        });
+      };
+
+      if (project.configuration && project.configuration.item) {
+        parsePostmanItems(project.configuration.item);
+      }
+
+      res.json(tests);
+    } catch (error) {
+      console.error('Error fetching project tests:', error);
+      res.status(500).json({ message: 'Failed to fetch project tests' });
+    }
+  });
+
   // Feature 1: Test Tool Integrations API
   app.get('/api/test-tools', async (req, res) => {
     try {
