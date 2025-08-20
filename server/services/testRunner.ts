@@ -89,11 +89,16 @@ class TestRunner {
 
   async executeTest(executionId: string, project: ProjectWithAssignments, selectedTests?: number[], iterations?: number, delayRequest?: number): Promise<TestResults> {
     const startTime = Date.now();
-    console.log('[DEBUG] TestRunner.executeTest called with:', { executionId, selectedTests, iterations, delayRequest });
+    console.log('🚀 TESTRUNNER EXECUTE TEST CALLED');
+    console.log('📋 Project:', project.name);
+    console.log('🛠️ Tool:', project.testingTool);
+    console.log('🎯 Selected tests:', selectedTests);
+    console.log('🔄 Iterations:', iterations);
 
     try {
       switch (project.testingTool) {
         case 'postman':
+          console.log('📮 Executing POSTMAN test...');
           return await this.executePostmanTest(project, selectedTests, iterations, delayRequest);
         case 'playwright':
           return await this.executePlaywrightTest(project);
