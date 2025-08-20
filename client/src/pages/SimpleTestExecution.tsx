@@ -708,134 +708,160 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                 ))}
               </div>
             ) : (
-              /* Folder-based Test List */
-              Object.entries(groupedTests).map(([folderName, folderTests]) => {
-                const isExpanded = expandedFolders.has(folderName);
-                const isSelected = isFolderSelected(folderName);
-                const isPartiallySelected = isFolderPartiallySelected(folderName);
-
-                return (
-                  <div key={folderName} className="border border-gray-200 rounded-lg overflow-hidden">
-                    {/* Folder Header */}
-                    <div className="bg-gray-50 border-b border-gray-200 p-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-3">
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            ref={(el) => {
-                              if (el) el.indeterminate = isPartiallySelected && !isSelected;
-                            }}
-                            onChange={() => handleFolderSelection(folderName)}
-                            className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                          />
-                          <button
-                            onClick={() => toggleFolder(folderName)}
-                            className="flex items-center space-x-2 text-left"
-                          >
-                            <i className={`fas ${isExpanded ? 'fa-chevron-down' : 'fa-chevron-right'} text-gray-400`}></i>
-                            <i className="fas fa-folder text-blue-500"></i>
-                            <span className="font-medium text-gray-700">{folderName}</span>
-                          </button>
-                        </div>
-                        <Badge variant="outline" className="text-xs">
-                          {folderTests.filter(item => selectedTests.has(item.index)).length} / {folderTests.length}
-                        </Badge>
-                      </div>
+              /* Postman-style Nested Folder Structure */
+              <div className="space-y-1">
+                {/* Root Collection Header */}
+                <div className="border border-gray-200 rounded-lg overflow-hidden">
+                  <div className="bg-blue-50 border-b border-gray-200 p-3">
+                    <div className="flex items-center space-x-3">
+                      <button
+                        onClick={() => toggleFolder('root')}
+                        className="flex items-center space-x-2 text-left"
+                      >
+                        <i className={`fas ${expandedFolders.has('root') ? 'fa-chevron-down' : 'fa-chevron-right'} text-gray-400`}></i>
+                        <i className="fas fa-folder-open text-blue-600"></i>
+                        <span className="font-semibold text-blue-900">TeleCash Automation Stage</span>
+                      </button>
+                      <Badge variant="outline" className="text-xs bg-blue-100">
+                        {Array.isArray(projectTests) ? projectTests.length : 0} tests
+                      </Badge>
                     </div>
+                  </div>
 
-                    {/* Folder Contents */}
-                    {isExpanded && (
-                      <div className="bg-white">
-                        {folderTests.map(({ test, index }) => {
-                          const testStatus = liveExecution.testStatuses[index];
-                          const isCurrentTest = liveExecution.currentTestIndex === index;
+                  {/* Root Collection Content */}
+                  {expandedFolders.has('root') && (
+                    <div className="bg-white pl-6">
+                      {Object.entries(groupedTests).map(([folderName, folderTests]) => {
+                        const isExpanded = expandedFolders.has(folderName);
+                        const isSelected = isFolderSelected(folderName);
+                        const isPartiallySelected = isFolderPartiallySelected(folderName);
 
-                          return (
-                            <div key={test.id} className={`border-b border-gray-100 last:border-b-0 p-3 transition-all duration-300 ${
-                              isCurrentTest ? 'bg-blue-50' : 
-                              testStatus === 'passed' ? 'bg-green-50' :
-                              testStatus === 'failed' ? 'bg-red-50' :
-                              'hover:bg-gray-50'
-                            }`}>
-                              <div className="flex items-start justify-between">
-                                <div className="flex items-center space-x-2">
+                        return (
+                          <div key={folderName} className="border-l-2 border-gray-200">
+                            {/* Sub-Folder Header */}
+                            <div className="bg-gray-50 border-b border-gray-100 p-3">
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center space-x-3">
                                   <input
                                     type="checkbox"
-                                    checked={selectedTests.has(index)}
-                                    onChange={() => handleTestSelection(index)}
+                                    checked={isSelected}
+                                    ref={(el) => {
+                                      if (el) el.indeterminate = isPartiallySelected && !isSelected;
+                                    }}
+                                    onChange={() => handleFolderSelection(folderName)}
                                     className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
                                   />
-                                  <div className="flex-1">
-                                    <div className="flex items-center space-x-2 mb-1">
-                                      <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded font-mono">
-                                        #{index + 1}
-                                      </span>
-                                      <span className={`text-xs px-2 py-1 rounded font-medium ${
-                                        test.method === 'GET' ? 'bg-blue-100 text-blue-700' :
-                                        test.method === 'POST' ? 'bg-green-100 text-green-700' :
-                                        test.method === 'PUT' ? 'bg-yellow-100 text-yellow-700' :
-                                        test.method === 'PATCH' ? 'bg-orange-100 text-orange-700' :
-                                        test.method === 'DELETE' ? 'bg-red-100 text-red-700' :
-                                        'bg-gray-100 text-gray-700'
-                                      }`}>
-                                        {test.method}
-                                      </span>
-                                      {/* Live status indicator */}
-                                      {testStatus === 'running' && (
-                                        <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800">
-                                          <i className="fas fa-sync-alt animate-spin mr-1"></i>
-                                          Running
-                                        </span>
-                                      )}
-                                    </div>
-                                    <h4 className="text-sm font-medium text-gray-900 mb-1">
-                                      {test.name}
-                                    </h4>
-                                    <p className="text-xs text-gray-600 font-mono bg-gray-50 px-2 py-1 rounded">
-                                      {test.endpoint}
-                                    </p>
-                                  </div>
-                                </div>
-                                <div className="flex items-center space-x-1 ml-2">
-                                  {/* Status icon in upper right */}
-                                  {testStatus === 'passed' && (
-                                    <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center" title="Passed">
-                                      <i className="fas fa-check text-white text-xs"></i>
-                                    </div>
-                                  )}
-                                  {testStatus === 'failed' && (
-                                    <div className="w-6 h-6 bg-red-500 rounded-full flex items-center justify-center" title="Failed">
-                                      <i className="fas fa-times text-white text-xs"></i>
-                                    </div>
-                                  )}
-                                  {testStatus === 'running' && (
-                                    <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center" title="Running">
-                                      <i className="fas fa-sync-alt animate-spin text-white text-xs"></i>
-                                    </div>
-                                  )}
-                                  {!testStatus && (
-                                    <span className="w-2 h-2 bg-gray-400 rounded-full" title="Pending"></span>
-                                  )}
-                                  {/* Expand to detailed view arrow */}
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => setSelectedTest(test)}
-                                    className="w-6 h-6 p-0 text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+                                  <button
+                                    onClick={() => toggleFolder(folderName)}
+                                    className="flex items-center space-x-2 text-left"
                                   >
-                                    <i className="fas fa-chevron-right text-xs"></i>
-                                  </Button>
+                                    <i className={`fas ${isExpanded ? 'fa-chevron-down' : 'fa-chevron-right'} text-gray-400`}></i>
+                                    <i className="fas fa-folder text-amber-500"></i>
+                                    <span className="font-medium text-gray-700">{folderName}</span>
+                                  </button>
                                 </div>
+                                <Badge variant="outline" className="text-xs">
+                                  {folderTests.filter(item => selectedTests.has(item.index)).length} / {folderTests.length}
+                                </Badge>
                               </div>
                             </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })
+
+                            {/* Sub-Folder Contents */}
+                            {isExpanded && (
+                              <div className="bg-white pl-4">
+                                {folderTests.map(({ test, index }) => {
+                                  const testStatus = liveExecution.testStatuses[index];
+                                  const isCurrentTest = liveExecution.currentTestIndex === index;
+
+                                  return (
+                                    <div key={test.id} className={`border-b border-gray-100 last:border-b-0 p-3 transition-all duration-300 ${
+                                      isCurrentTest ? 'bg-blue-50' : 
+                                      testStatus === 'passed' ? 'bg-green-50' :
+                                      testStatus === 'failed' ? 'bg-red-50' :
+                                      'hover:bg-gray-50'
+                                    }`}>
+                                      <div className="flex items-start justify-between">
+                                        <div className="flex items-center space-x-2">
+                                          <input
+                                            type="checkbox"
+                                            checked={selectedTests.has(index)}
+                                            onChange={() => handleTestSelection(index)}
+                                            className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                                          />
+                                          <div className="flex-1">
+                                            <div className="flex items-center space-x-2 mb-1">
+                                              <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded font-mono">
+                                                #{index + 1}
+                                              </span>
+                                              <span className={`text-xs px-2 py-1 rounded font-medium ${
+                                                test.method === 'GET' ? 'bg-blue-100 text-blue-700' :
+                                                test.method === 'POST' ? 'bg-green-100 text-green-700' :
+                                                test.method === 'PUT' ? 'bg-yellow-100 text-yellow-700' :
+                                                test.method === 'PATCH' ? 'bg-orange-100 text-orange-700' :
+                                                test.method === 'DELETE' ? 'bg-red-100 text-red-700' :
+                                                'bg-gray-100 text-gray-700'
+                                              }`}>
+                                                {test.method}
+                                              </span>
+                                              {/* Live status indicator */}
+                                              {testStatus === 'running' && (
+                                                <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                                                  <i className="fas fa-sync-alt animate-spin mr-1"></i>
+                                                  Running
+                                                </span>
+                                              )}
+                                            </div>
+                                            <h4 className="text-sm font-medium text-gray-900 mb-1">
+                                              {test.name}
+                                            </h4>
+                                            <p className="text-xs text-gray-600 font-mono bg-gray-50 px-2 py-1 rounded">
+                                              {test.endpoint}
+                                            </p>
+                                          </div>
+                                        </div>
+                                        <div className="flex items-center space-x-1 ml-2">
+                                          {/* Status icon in upper right */}
+                                          {testStatus === 'passed' && (
+                                            <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center" title="Passed">
+                                              <i className="fas fa-check text-white text-xs"></i>
+                                            </div>
+                                          )}
+                                          {testStatus === 'failed' && (
+                                            <div className="w-6 h-6 bg-red-500 rounded-full flex items-center justify-center" title="Failed">
+                                              <i className="fas fa-times text-white text-xs"></i>
+                                            </div>
+                                          )}
+                                          {testStatus === 'running' && (
+                                            <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center" title="Running">
+                                              <i className="fas fa-sync-alt animate-spin text-white text-xs"></i>
+                                            </div>
+                                          )}
+                                          {!testStatus && (
+                                            <span className="w-2 h-2 bg-gray-400 rounded-full" title="Pending"></span>
+                                          )}
+                                          {/* Expand to detailed view arrow */}
+                                          <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => setSelectedTest(test)}
+                                            className="w-6 h-6 p-0 text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+                                          >
+                                            <i className="fas fa-chevron-right text-xs"></i>
+                                          </Button>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
             )}
           </div>
 
@@ -985,7 +1011,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                     <div>
                       <h3 className="font-medium text-gray-700 mb-2">Request Body</h3>
                       <div className="bg-gray-900 text-green-400 p-4 rounded font-mono text-sm overflow-x-auto">
-                        <pre>{selectedTest.requestBody || 'No request body'}</pre>
+                        <pre>{typeof selectedTest.requestBody === 'object' ? JSON.stringify(selectedTest.requestBody, null, 2) : (selectedTest.requestBody || 'No request body')}</pre>
                       </div>
                     </div>
                   </div>
@@ -996,7 +1022,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                     <div>
                       <h3 className="font-medium text-gray-700 mb-2">Response Body</h3>
                       <div className="bg-gray-900 text-green-400 p-4 rounded font-mono text-sm overflow-x-auto">
-                        <pre>{selectedTest.responseBody || 'No response body available'}</pre>
+                        <pre>{typeof selectedTest.responseBody === 'object' ? JSON.stringify(selectedTest.responseBody, null, 2) : (selectedTest.responseBody || 'No response body available')}</pre>
                       </div>
                     </div>
                   </div>
