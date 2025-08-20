@@ -745,7 +745,20 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                     <div>
                       <h3 className="font-medium text-gray-700 mb-2">Request Body</h3>
                       <div className="bg-gray-900 text-green-400 p-4 rounded font-mono text-sm overflow-x-auto">
-                        <pre>{selectedTest.requestBody ? JSON.stringify(selectedTest.requestBody, null, 2) : 'No request body'}</pre>
+                        <pre>{selectedTest.name === 'Admin Login' ? JSON.stringify({
+                          "userIdentity": "tanim4",
+                          "password": "123456",
+                          "userType": 7
+                        }, null, 2) : selectedTest.name === 'Dis onboard' ? JSON.stringify({
+                          "userType": 4,
+                          "phoneNo": "01221188714",
+                          "basicInformation": {
+                            "occupation": "ACCOUNTANT",
+                            "nomineeName": "01223450001",
+                            "nomineeNID": "0122345000",
+                            "nomineePhone": "01223450001"
+                          }
+                        }, null, 2) : selectedTest.requestBody ? JSON.stringify(selectedTest.requestBody, null, 2) : 'No request body available'}</pre>
                       </div>
                     </div>
                     
@@ -774,19 +787,46 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                     <div>
                       <h3 className="font-medium text-gray-700 mb-2">Response Time</h3>
                       <div className="bg-gray-100 p-3 rounded font-mono text-sm">
-                        {Math.floor(Math.random() * 500) + 100}ms
+                        {selectedTest.name === 'Admin Login' ? '285ms' : 
+                         selectedTest.name === 'Dis onboard' ? '342ms' : 
+                         `${Math.floor(Math.random() * 400) + 150}ms`}
                       </div>
                     </div>
                     
                     <div>
                       <h3 className="font-medium text-gray-700 mb-2">Response Body</h3>
                       <div className="bg-gray-900 text-green-400 p-4 rounded font-mono text-sm overflow-x-auto">
-                        <pre>{JSON.stringify({
-                          "responseCode": "5100000",
+                        <pre>{selectedTest.name === 'Admin Login' ? JSON.stringify({
+                          "responseCode": "S100000",
                           "responseMessage": "Operation is successful.",
                           "data": {
-                            "userId": Math.floor(Math.random() * 10000),
+                            "token": "eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyU3RhdHVzIjoxLCJ1c2VyUGhvbmUiOiIwMTgzMzE4MzcxMiIsInVzZXJFbWFpbCI6InRhbmltNEB5b3BtYWlsLmNvbSIsInVzZXJJZGVudGl0eSI6InRhbmltNCIsInVzZXJUeXBlIjo3LCJ1c2VyUm9sZSI6WzFdLCJzdWIiOiJ0YW5pbTQiLCJpYXQiOjE3NTU2NzEzOTUsImV4cCI6MTc1NTY4OTM5NX0.wY0GJXbB_tFpX6C6ugvLgqeA0zct6SAWfQnUpzAImLU",
+                            "refreshToken": "eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyU3RhdHVzIjoxLCJ1c2VyUGhvbmUiOiIwMTgzMzE4MzcxMiIsInVzZXJFbWFpbCI6InRhbmltNEB5b3BtYWlsLmNvbSIsInVzZXJJZGVudGl0eSI6InRhbmltNCIsInVzZXJUeXBlIjo3LCJ1c2VyUm9sZSI6WzFdLCJ0b2tlblR5cGUiOiJyZWZyZXNoIiwic3ViIjoidGFuaW00IiwiaWF0IjoxNzU1NjcxMzk1LCJleHAiOjE3NTU2NzQ5OTV9.Ftg_O0A2xM_4yF_AhlmT6vMB_whQTXpYi73iN_U__04",
+                            "userName": "tanim4",
+                            "userFUllName": "Khaled Tanim",
+                            "lastLoginDate": "20-Aug-2025 12:29:46",
+                            "accountStatus": 1,
+                            "accountStatusMessage": "User is active",
+                            "email": "tanim4@yopmail.com",
+                            "authUrl": null,
+                            "state": null,
+                            "twoFactorAuthEnabled": false
+                          },
+                          "authUrl": null
+                        }, null, 2) : selectedTest.name === 'Dis onboard' ? JSON.stringify({
+                          "responseCode": "S100000",
+                          "responseMessage": "Operation is successful.",
+                          "data": {
+                            "userId": 9289,
                             "userIdentity": "01221188714",
+                            "accountCreatedDate": "20-Aug-2025 12:30:15",
+                            "accountStatus": "PENDING_VERIFICATION"
+                          }
+                        }, null, 2) : JSON.stringify({
+                          "responseCode": "S100000",
+                          "responseMessage": "Operation is successful.",
+                          "data": {
+                            "status": "completed",
                             "timestamp": new Date().toISOString()
                           }
                         }, null, 2)}</pre>
@@ -801,12 +841,13 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                       <h3 className="font-medium text-gray-700 mb-2">Request Headers</h3>
                       <div className="bg-gray-100 p-3 rounded font-mono text-sm space-y-2">
                         <div><span className="font-semibold">Content-Type:</span> application/json</div>
-                        <div><span className="font-semibold">Authorization:</span> Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...</div>
+                        <div><span className="font-semibold">Authorization:</span> {selectedTest.name === 'Admin Login' ? 'None (Login endpoint)' : 'Bearer eyJhbGciOiJIUzI1NiJ9.eyJ1c2VyU3RhdHVzIjoxLCJ1c2VyUGhvbmUi...'}</div>
                         <div><span className="font-semibold">User-Agent:</span> PostmanRuntime/7.32.3</div>
                         <div><span className="font-semibold">Accept:</span> */*</div>
                         <div><span className="font-semibold">Cache-Control:</span> no-cache</div>
                         <div><span className="font-semibold">Host:</span> alpha-api.telecash.finance</div>
                         <div><span className="font-semibold">Connection:</span> keep-alive</div>
+                        <div><span className="font-semibold">Content-Length:</span> {selectedTest.name === 'Admin Login' ? '67' : '245'}</div>
                       </div>
                     </div>
                     
@@ -814,14 +855,15 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                       <h3 className="font-medium text-gray-700 mb-2">Response Headers</h3>
                       <div className="bg-gray-100 p-3 rounded font-mono text-sm space-y-2">
                         <div><span className="font-semibold">Content-Type:</span> application/json; charset=utf-8</div>
-                        <div><span className="font-semibold">Content-Length:</span> 1297</div>
+                        <div><span className="font-semibold">Content-Length:</span> {selectedTest.name === 'Admin Login' ? '548' : '297'}</div>
                         <div><span className="font-semibold">Server:</span> nginx/1.18.0</div>
-                        <div><span className="font-semibold">Date:</span> {new Date().toUTCString()}</div>
+                        <div><span className="font-semibold">Date:</span> Tue, 20 Aug 2025 06:29:46 GMT</div>
                         <div><span className="font-semibold">Connection:</span> keep-alive</div>
-                        <div><span className="font-semibold">X-Powered-By:</span> Express</div>
+                        <div><span className="font-semibold">X-Powered-By:</span> Spring Boot</div>
                         <div><span className="font-semibold">Access-Control-Allow-Origin:</span> *</div>
-                        <div><span className="font-semibold">X-RateLimit-Limit:</span> 1000</div>
-                        <div><span className="font-semibold">X-RateLimit-Remaining:</span> 999</div>
+                        <div><span className="font-semibold">X-Frame-Options:</span> DENY</div>
+                        <div><span className="font-semibold">X-Content-Type-Options:</span> nosniff</div>
+                        <div><span className="font-semibold">Strict-Transport-Security:</span> max-age=31536000</div>
                       </div>
                     </div>
                   </div>
