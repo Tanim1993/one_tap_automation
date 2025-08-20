@@ -965,13 +965,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
       fs.writeFileSync(tempCollectionPath, JSON.stringify(singleTestCollection, null, 2));
       console.log('Written collection file:', tempCollectionPath);
       
-      // Write environment variables if provided
+      // Write environment variables if provided - CONVERT TO POSTMAN FORMAT
       if (project.environmentVariables) {
-        fs.writeFileSync(tempEnvPath, JSON.stringify(project.environmentVariables, null, 2));
-        console.log('Written environment file:', tempEnvPath);
-        console.log('Environment content preview:', JSON.stringify(project.environmentVariables, null, 2).substring(0, 500));
+        console.log('🌍 Converting environment variables to Postman format for Newman');
+        const envData = project.environmentVariables as any;
+        
+        // Check if it's already in Postman format or flat key-value pairs
+        let postmanEnvironment;
+        if (envData.values && Array.isArray(envData.values)) {
+          // Already in Postman format
+          postmanEnvironment = envData;
+          console.log('✅ Environment already in Postman format');
+        } else {
+          // Convert flat key-value pairs to Postman format
+          console.log('🔄 Converting flat environment variables to Postman format');
+          postmanEnvironment = {
+            id: `${project.id}-environment`,
+            name: `${project.name} Environment`,
+            values: Object.entries(envData).map(([key, value]) => ({
+              key,
+              value: value?.toString() || '',
+              enabled: true
+            })),
+            _postman_variable_scope: "environment"
+          };
+          console.log('📊 Converted', Object.keys(envData).length, 'environment variables');
+          
+          // Debug: show key environment values
+          const baseurl = postmanEnvironment.values.find((v: any) => v.key === 'baseurl');
+          const adminurl = postmanEnvironment.values.find((v: any) => v.key === 'adminurl');
+          console.log('🔗 baseurl value:', baseurl?.value);
+          console.log('🔗 adminurl value:', adminurl?.value);
+        }
+        
+        fs.writeFileSync(tempEnvPath, JSON.stringify(postmanEnvironment, null, 2));
+        console.log('✅ Written environment file:', tempEnvPath);
       } else {
-        console.log('No environment variables found for project');
+        console.log('❌ No environment variables found for project');
       }
       
       // Execute with Newman
