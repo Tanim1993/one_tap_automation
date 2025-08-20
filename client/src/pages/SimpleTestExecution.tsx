@@ -70,6 +70,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
   const [showConsole, setShowConsole] = useState(false);
   const [consoleMessages, setConsoleMessages] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState('request');
+  const [isPaused, setIsPaused] = useState(false);
   const { toast } = useToast();
 
   // Fetch real test data from project's Postman collection
@@ -106,6 +107,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
         testStatuses: {}
       });
       setConsoleMessages(['Test execution started...']);
+      setIsPaused(false);
       // Start live tracking simulation
       startLiveTracking();
       toast({
@@ -178,7 +180,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
 
   // Simulate live test execution tracking - one by one execution
   const startLiveTracking = () => {
-    if (!projectTests?.length) return;
+    if (!projectTests || !Array.isArray(projectTests) || projectTests.length === 0) return;
     
     const executeTestSequentially = (index: number) => {
       if (index >= projectTests.length) {
@@ -210,27 +212,38 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
       // Add console log for current test
       setConsoleMessages(prev => [...prev, `Starting test ${index + 1}: ${projectTests[index]?.name}`]);
 
-      // Execute test for 1-3 seconds
-      const executionTime = Math.random() * 2000 + 1000; // 1-3 seconds
-      setTimeout(() => {
-        const passed = Math.random() > 0.25; // 75% pass rate
-        
-        setLiveExecution(prev => ({
-          ...prev,
-          testStatuses: {
-            ...prev.testStatuses,
-            [index]: passed ? 'passed' : 'failed'
-          }
-        }));
+      // Check if paused before executing
+      const checkPauseAndExecute = () => {
+        if (isPaused) {
+          // If paused, check again after 1 second
+          setTimeout(checkPauseAndExecute, 1000);
+          return;
+        }
 
-        // Add console log for test result
-        setConsoleMessages(prev => [...prev, `Test ${index + 1} ${passed ? 'PASSED' : 'FAILED'}: ${projectTests[index]?.name}`]);
-
-        // Move to next test after a small delay
+        // Execute test for 1-3 seconds
+        const executionTime = Math.random() * 2000 + 1000; // 1-3 seconds
         setTimeout(() => {
-          executeTestSequentially(index + 1);
-        }, 500); // 0.5 second delay between tests
-      }, executionTime);
+          const passed = Math.random() > 0.25; // 75% pass rate
+          
+          setLiveExecution(prev => ({
+            ...prev,
+            testStatuses: {
+              ...prev.testStatuses,
+              [index]: passed ? 'passed' : 'failed'
+            }
+          }));
+
+          // Add console log for test result
+          setConsoleMessages(prev => [...prev, `Test ${index + 1} ${passed ? 'PASSED' : 'FAILED'}: ${projectTests[index]?.name}`]);
+
+          // Move to next test after a small delay
+          setTimeout(() => {
+            executeTestSequentially(index + 1);
+          }, 500); // 0.5 second delay between tests
+        }, executionTime);
+      };
+
+      checkPauseAndExecute();
     };
 
     executeTestSequentially(0);
@@ -243,10 +256,22 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
       isRunning: false,
       currentTestIndex: -1
     }));
+    setIsPaused(false);
     setConsoleMessages(prev => [...prev, 'Test execution stopped by user']);
     toast({
       title: "Test Execution Stopped",
       description: "Test run has been cancelled",
+      variant: "default",
+    });
+  };
+
+  // Pause/Resume test execution
+  const togglePauseExecution = () => {
+    setIsPaused(!isPaused);
+    setConsoleMessages(prev => [...prev, `Test execution ${isPaused ? 'resumed' : 'paused'} by user`]);
+    toast({
+      title: isPaused ? "Test Execution Resumed" : "Test Execution Paused",
+      description: isPaused ? "Tests are now continuing" : "Tests are now paused",
       variant: "default",
     });
   };
@@ -499,16 +524,28 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                       <span>Failed: {Object.values(liveExecution.testStatuses).filter(s => s === 'failed').length}</span>
                     </span>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={stopTestExecution}
-                    className="text-red-600 border-red-300 hover:bg-red-50 text-xs px-2 py-1 h-6"
-                    data-testid="button-stop-execution"
-                  >
-                    <i className="fas fa-stop mr-1"></i>
-                    Stop
-                  </Button>
+                  <div className="flex items-center space-x-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={togglePauseExecution}
+                      className="text-yellow-600 border-yellow-300 hover:bg-yellow-50 text-xs px-2 py-1 h-6"
+                      data-testid="button-pause-execution"
+                    >
+                      <i className={`fas ${isPaused ? 'fa-play' : 'fa-pause'} mr-1`}></i>
+                      {isPaused ? 'Resume' : 'Pause'}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={stopTestExecution}
+                      className="text-red-600 border-red-300 hover:bg-red-50 text-xs px-2 py-1 h-6"
+                      data-testid="button-stop-execution"
+                    >
+                      <i className="fas fa-stop mr-1"></i>
+                      Stop
+                    </Button>
+                  </div>
                 </div>
               )}
             </div>
@@ -525,7 +562,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                     </div>
                   ))}
                 </div>
-              ) : projectTests?.map((test: any, index: number) => {
+              ) : (Array.isArray(projectTests) ? projectTests.map((test: any, index: number) => {
                 const testStatus = liveExecution.testStatuses[index];
                 const isCurrentTest = liveExecution.currentTestIndex === index;
                 
@@ -610,7 +647,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                     </div>
                   </div>
                 );
-              }) || (
+              }) : []) || (
                 <div className="text-center py-8">
                   <p className="text-gray-500">No tests available</p>
                 </div>
@@ -717,7 +754,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                       <div className="bg-gray-100 p-3 rounded font-mono text-sm">
                         {selectedTest.queryParams ? Object.entries(selectedTest.queryParams).map(([key, value]) => (
                           <div key={key} className="mb-1">
-                            <span className="font-semibold">{key}:</span> {value}
+                            <span className="font-semibold">{key}:</span> {String(value)}
                           </div>
                         )) : 'No query parameters'}
                       </div>
