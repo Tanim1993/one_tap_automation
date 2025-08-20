@@ -7,7 +7,7 @@ import { insertProjectSchema, insertProjectAssignmentSchema, insertTestExecution
 import { testRunner } from "./services/testRunner";
 import { testToolIntegrationService } from "./services/testToolIntegrations";
 import { exportService } from "./services/exportService";
-import { getTeleCashApiData } from "./utils/teleCashDataMapper";
+import { getTeleCashApiData } from "./utils/realTeleCashDataMapper";
 import fs from "fs";
 
 // Configure multer for file uploads
