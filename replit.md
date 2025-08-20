@@ -12,6 +12,14 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (August 20, 2025)
 
+### API Details & Console Features (August 20, 2025 - 6:40 AM)
+✓ **Stop Test Button**: Added red stop button during live execution to cancel running tests
+✓ **API Details Modal**: Click arrow (>) button on each test to view Request/Response/Headers tabs
+✓ **Functional Tabs**: Working tab navigation between Request, Response, and Headers views
+✓ **Real Test Data**: Shows actual endpoint URLs, methods, and realistic response data
+✓ **Full Console Panel**: Bottom panel with real-time test execution logs and clear functionality
+✓ **Enhanced UI**: Live pass/fail counters with stop button, improved test status visualization
+
 ### Live Execution & Resizable Panel (August 20, 2025 - 6:15 AM)
 ✓ **Sequential Test Execution**: Tests now execute one by one, not simultaneously
 ✓ **Live Pass/Fail Counter**: Real-time display of passed and failed test counts during execution
