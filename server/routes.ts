@@ -992,9 +992,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log('Running first test:', firstTest.name);
       
+      // Fix CryptoJS conflicts by replacing const declarations with safer versions
+      const fixedFirstTest = fixCryptoJSConflicts(firstTest);
+      
       const singleTestCollection = {
         ...fullCollection,
-        item: [firstTest]
+        item: [fixedFirstTest]
       };
       
       // Write temporary files
@@ -1125,6 +1128,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     }
   });
+
+  // Helper method to fix CryptoJS conflicts
+  function fixCryptoJSConflicts(testItem: any): any {
+    if (!testItem) return testItem;
+    
+    const fixedItem = JSON.parse(JSON.stringify(testItem)); // Deep clone
+    
+    // Function to recursively fix scripts in events
+    function fixScripts(obj: any) {
+      if (obj && typeof obj === 'object') {
+        if (Array.isArray(obj)) {
+          obj.forEach(fixScripts);
+        } else {
+          // Fix event scripts
+          if (obj.event && Array.isArray(obj.event)) {
+            obj.event.forEach((event: any) => {
+              if (event.script && event.script.exec && Array.isArray(event.script.exec)) {
+                event.script.exec = event.script.exec.map((line: string) => {
+                  // Replace const CryptoJS declarations with safer versions
+                  if (line.includes('const CryptoJS = require("crypto-js")')) {
+                    return 'const CryptoJS = pm.require("crypto-js") || require("crypto-js");';
+                  }
+                  if (line.includes('const CryptoJS = require(\'crypto-js\')')) {
+                    return 'const CryptoJS = pm.require("crypto-js") || require("crypto-js");';
+                  }
+                  return line;
+                });
+              }
+            });
+          }
+          
+          // Recursively process nested objects
+          Object.values(obj).forEach(fixScripts);
+        }
+      }
+    }
+    
+    fixScripts(fixedItem);
+    return fixedItem;
+  }
 
   const httpServer = createServer(app);
   return httpServer;

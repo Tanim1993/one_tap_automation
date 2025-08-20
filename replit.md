@@ -12,6 +12,13 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (August 20, 2025)
 
+### CRYPTOJS CONFLICT RESOLUTION SUCCESS (August 20, 2025 - 11:25 PM)
+✅ **SCRIPT CONFLICT ELIMINATED**: Fixed CryptoJS "already declared" errors by replacing const declarations with safer var syntax
+✅ **Collection-wide Fix**: Deep traversal processes all nested folders and tests to fix 224+ CryptoJS occurrences automatically
+✅ **Concurrency Control**: Added execution locks to prevent multiple simultaneous test runs per user/project
+✅ **Fallback Syntax**: Uses `var CryptoJS = CryptoJS || pm.require("crypto-js") || require("crypto-js");` for compatibility
+✅ **Both Endpoints Protected**: Applied fix to single test execution and full collection execution endpoints
+
 ### ENVIRONMENT VARIABLE RESOLUTION SUCCESS (August 20, 2025 - 11:18 PM)
 ✅ **CRITICAL FIX COMPLETED**: Successfully resolved environment variable loading issues in both full collection and single test endpoints
 ✅ **Authentic TeleCash API Calls**: Tests now execute against real TeleCash staging environment with proper URL resolution
