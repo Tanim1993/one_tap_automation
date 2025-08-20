@@ -360,6 +360,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const projectId = req.params.id;
+      const lockKey = `${projectId}-${userId}`;
+      
+      // Check if test is already running for this user/project  
+      if (executionLocks.get(lockKey)) {
+        return res.status(409).json({ 
+          success: false, 
+          message: 'Test execution already in progress for this project. Please wait for it to complete.' 
+        });
+      }
+      
+      // Set execution lock
+      executionLocks.set(lockKey, true);
       
       // Extract parameters from request body
       const selectedTests = req.body?.selectedTests || null;
@@ -390,6 +402,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Execute test asynchronously with selected tests and parameters
       testRunner.executeTest(execution.id, project, selectedTests, iterations, delayRequest)
         .then(async (results) => {
+          // Clear execution lock on completion
+          executionLocks.delete(lockKey);
           console.log('Test execution completed successfully:', results);
           await storage.updateTestExecution(execution.id, {
             status: 'completed',
@@ -398,6 +412,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         })
         .catch(async (error) => {
+          // Clear execution lock on error
+          executionLocks.delete(lockKey);
           console.error('Test execution failed:', error);
           console.error('Error details:', error.stack);
           await storage.updateTestExecution(execution.id, {
@@ -408,6 +424,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json(execution);
     } catch (error) {
+      // Clear execution lock on error
+      const lockKey = `${projectId}-${userId}`;
+      executionLocks.delete(lockKey);
+      
       console.error('Error starting test execution:', error);
       res.status(500).json({ message: 'Failed to start test execution' });
     }
@@ -909,11 +929,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Execution lock to prevent concurrent runs
+  const executionLocks = new Map<string, boolean>();
+
   // REAL Single Test Execution - NO DUMMY DATA
   app.post('/api/user/projects/:projectId/run-single-test', isAuthenticated, async (req: any, res) => {
     try {
       const { projectId } = req.params;
       const { testIndex, testName, iterations = 1, delay = 0 } = req.body;
+      const userId = req.user?.claims?.sub;
+      const lockKey = `${projectId}-${userId}`;
+      
+      // Check if test is already running for this user/project
+      if (executionLocks.get(lockKey)) {
+        return res.status(409).json({ 
+          success: false, 
+          message: 'Test execution already in progress for this project. Please wait for it to complete.' 
+        });
+      }
+      
+      // Set execution lock
+      executionLocks.set(lockKey, true);
       
       console.log(`Executing REAL single test - Project: ${projectId}, Test: ${testName || testIndex}`);
       console.log('Request body:', req.body);
@@ -1028,6 +1064,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       newman.run(newmanOptions, (err, summary) => {
+        // Clear execution lock
+        executionLocks.delete(lockKey);
+        
         // Cleanup temp files
         try {
           if (fs.existsSync(tempCollectionPath)) fs.unlinkSync(tempCollectionPath);
@@ -1074,6 +1113,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       
     } catch (error) {
+      // Clear execution lock on error
+      const userId = req.user?.claims?.sub;
+      const lockKey = `${projectId}-${userId}`;
+      executionLocks.delete(lockKey);
+      
       console.error('Single test execution error:', error);
       res.status(500).json({ 
         success: false, 
