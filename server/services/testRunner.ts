@@ -89,6 +89,7 @@ class TestRunner {
 
   async executeTest(executionId: string, project: ProjectWithAssignments, selectedTests?: number[], iterations?: number, delayRequest?: number): Promise<TestResults> {
     const startTime = Date.now();
+    console.log('[DEBUG] TestRunner.executeTest called with:', { executionId, selectedTests, iterations, delayRequest });
 
     try {
       switch (project.testingTool) {

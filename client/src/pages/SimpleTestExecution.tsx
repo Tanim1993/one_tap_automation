@@ -72,6 +72,8 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
   const [activeTab, setActiveTab] = useState('request');
   const [isPaused, setIsPaused] = useState(false);
   const [singleTestRunning, setSingleTestRunning] = useState(false);
+  const [selectedTests, setSelectedTests] = useState<Set<number>>(new Set());
+  const [selectAll, setSelectAll] = useState(false);
   const { toast } = useToast();
 
   // REMOVED CLIENT-SIDE DATA GENERATION - USE ONLY SERVER DATA
@@ -309,10 +311,11 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
   // Execute test mutation
   const executeMutation = useMutation({
     mutationFn: async () => {
+      const testsToRun = selectedTests.size > 0 ? Array.from(selectedTests) : null;
       return apiRequest(`/api/user/projects/${projectId}/execute`, 'POST', {
         iterations,
         delayRequest: timeDelay,
-        selectedTests: null
+        selectedTests: testsToRun
       });
     },
     onSuccess: () => {
@@ -533,6 +536,39 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
     }
   };
 
+  // Handle test selection
+  const handleTestSelection = (testIndex: number) => {
+    setSelectedTests(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(testIndex)) {
+        newSet.delete(testIndex);
+      } else {
+        newSet.add(testIndex);
+      }
+      return newSet;
+    });
+  };
+
+  // Handle select all / unselect all
+  const handleSelectAll = () => {
+    if (selectAll) {
+      setSelectedTests(new Set());
+      setSelectAll(false);
+    } else {
+      if (projectTests && Array.isArray(projectTests)) {
+        setSelectedTests(new Set(projectTests.map((test, index) => index)));
+        setSelectAll(true);
+      }
+    }
+  };
+
+  // Update selectAll state when selectedTests changes
+  useEffect(() => {
+    if (projectTests && Array.isArray(projectTests)) {
+      setSelectAll(selectedTests.size === projectTests.length && projectTests.length > 0);
+    }
+  }, [selectedTests, projectTests]);
+
   if (projectLoading) {
     return <LoadingStates stage="loading" currentStep="Loading project details..." />;
   }
@@ -584,6 +620,34 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
         <Card className="text-center py-8">
           <CardHeader>
             <CardTitle className="text-2xl mb-6">⚙️ Test Configuration</CardTitle>
+            {/* Test Selection */}
+            <div className="max-w-md mx-auto mb-6">
+              <label className="block text-sm font-medium text-gray-700 mb-2">Test Selection</label>
+              <div className="flex items-center justify-between p-3 border border-gray-300 rounded-lg bg-gray-50">
+                <div className="flex items-center space-x-3">
+                  <input
+                    type="checkbox"
+                    checked={selectAll}
+                    onChange={handleSelectAll}
+                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                    data-testid="checkbox-select-all"
+                  />
+                  <span className="text-sm font-medium">
+                    {selectAll ? 'Unselect All Tests' : 'Select All Tests'}
+                  </span>
+                </div>
+                <Badge variant="secondary" className="px-2 py-1">
+                  {selectedTests.size} of {projectTests?.length || 0} selected
+                </Badge>
+              </div>
+              <p className="text-xs text-gray-600 mt-1">
+                {selectedTests.size > 0 
+                  ? `${selectedTests.size} selected tests will be executed. Click the tests badge above to see and modify your selection.`
+                  : 'All tests will be executed when none are specifically selected.'
+                }
+              </p>
+            </div>
+
             <div className="grid grid-cols-2 gap-6 max-w-md mx-auto mb-8">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Iterations</label>
@@ -629,7 +693,10 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                 data-testid="button-run-tests"
               >
                 <i className="fas fa-play mr-3"></i>
-                Run Tests
+                {selectedTests.size > 0 
+                  ? `Run ${selectedTests.size} Selected Test${selectedTests.size > 1 ? 's' : ''}` 
+                  : `Run All ${projectTests?.length || 0} Tests`
+                }
               </Button>
             </div>
           </CardHeader>
@@ -823,9 +890,17 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                     data-testid={`test-item-${test.id}`}
                   >
                     <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center space-x-2 mb-1">
-                          <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded font-mono">
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="checkbox"
+                          checked={selectedTests.has(index)}
+                          onChange={() => handleTestSelection(index)}
+                          className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                          data-testid={`checkbox-${test.name}`}
+                        />
+                        <div className="flex-1">
+                          <div className="flex items-center space-x-2 mb-1">
+                            <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded font-mono">
                             #{index + 1}
                           </span>
                           <span className={`text-xs px-2 py-1 rounded font-medium ${
@@ -845,18 +920,19 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                               Running
                             </span>
                           )}
-                        </div>
-                        <h4 className="text-sm font-medium text-gray-900 mb-1">
-                          {test.name}
-                        </h4>
-                        {test.folder && (
-                          <p className="text-xs text-blue-600 mb-1 font-medium">
-                            📁 {test.folder}
+                          </div>
+                          <h4 className="text-sm font-medium text-gray-900 mb-1">
+                            {test.name}
+                          </h4>
+                          {test.folder && (
+                            <p className="text-xs text-blue-600 mb-1 font-medium">
+                              📁 {test.folder}
+                            </p>
+                          )}
+                          <p className="text-xs text-gray-600 font-mono bg-gray-50 px-2 py-1 rounded">
+                            {test.endpoint}
                           </p>
-                        )}
-                        <p className="text-xs text-gray-600 font-mono bg-gray-50 px-2 py-1 rounded">
-                          {test.endpoint}
-                        </p>
+                        </div>
                       </div>
                       <div className="flex items-center space-x-1 ml-2">
                         {/* Status icon in upper right */}
@@ -1149,12 +1225,12 @@ pm.test("${selectedTest.name} Successful", function() {
                     <div>
                       <h3 className="font-medium text-gray-700 mb-2">Environment Variables Used</h3>
                       <div className="bg-gray-100 p-3 rounded font-mono text-sm space-y-2">
-                        <div><span className="font-semibold">{{adminurl}}:</span> https://alpha-admin-api.telecash.finance/</div>
-                        <div><span className="font-semibold">{{username1}}:</span> tanim4</div>
-                        <div><span className="font-semibold">{{password}}:</span> pMEpy4oOZ14NNcSoCI2nH+FliuVXRD4t90JKOFPfHU4=</div>
-                        <div><span className="font-semibold">{{Distributor}}:</span> 01221193149</div>
-                        <div><span className="font-semibold">{{randomNID}}:</span> Generated dynamically</div>
-                        <div><span className="font-semibold">{{token}}:</span> Set after successful login</div>
+                        <div><span className="font-semibold">adminurl:</span> https://alpha-admin-api.telecash.finance/</div>
+                        <div><span className="font-semibold">username1:</span> tanim4</div>
+                        <div><span className="font-semibold">password:</span> pMEpy4oOZ14NNcSoCI2nH+FliuVXRD4t90JKOFPfHU4=</div>
+                        <div><span className="font-semibold">Distributor:</span> 01221193149</div>
+                        <div><span className="font-semibold">randomNID:</span> Generated dynamically</div>
+                        <div><span className="font-semibold">token:</span> Set after successful login</div>
                       </div>
                     </div>
                   </div>
