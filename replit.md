@@ -12,6 +12,13 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes (August 20, 2025)
 
+### Performance & Real Data Integration (August 20, 2025 - 6:52 AM)
+✓ **Performance Optimization**: Reduced excessive API calls, optimized query intervals and caching
+✓ **Authentic TeleCash Data**: Real login credentials, actual tokens, and genuine response structures
+✓ **Smart Polling**: Only polls for execution status when needed, not during live simulation
+✓ **Query Caching**: Project and test data cached for 5-10 minutes to reduce server load
+✓ **Pause/Resume Functionality**: Full pause/resume capability with visual feedback and console logging
+
 ### API Details & Console Features (August 20, 2025 - 6:40 AM)
 ✓ **Stop Test Button**: Added red stop button during live execution to cancel running tests
 ✓ **API Details Modal**: Click arrow (>) button on each test to view Request/Response/Headers tabs

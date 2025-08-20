@@ -73,21 +73,25 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
   const [isPaused, setIsPaused] = useState(false);
   const { toast } = useToast();
 
-  // Fetch real test data from project's Postman collection
+  // Fetch real test data from project's Postman collection - cache for longer
   const { data: projectTests, isLoading: testsLoading } = useQuery({
     queryKey: [`/api/user/projects/${projectId}/tests`],
     enabled: !!projectId,
+    staleTime: 10 * 60 * 1000, // 10 minutes
   });
 
-  // Get project details
+  // Get project details - only fetch once
   const { data: project, isLoading: projectLoading } = useQuery({
     queryKey: [`/api/user/projects/${projectId}`],
+    enabled: !!projectId,
+    staleTime: 5 * 60 * 1000, // 5 minutes
   });
 
-  // Get latest execution for this project
+  // Get latest execution for this project - only poll when needed
   const { data: latestExecution } = useQuery({
     queryKey: [`/api/user/projects/${projectId}/latest-execution`],
-    refetchInterval: isExecuting ? 2000 : false,
+    refetchInterval: (isExecuting && !liveExecution.isRunning) ? 3000 : false,
+    enabled: !!projectId,
   });
 
   // Execute test mutation
@@ -126,14 +130,14 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
 
   // Check if execution is complete and has HTML report (only when user initiated test)
   useEffect(() => {
-    if (showCachedResults && latestExecution && (latestExecution as any).status === 'completed' && (latestExecution as any).htmlReport) {
+    if (showCachedResults && latestExecution && (latestExecution as any).status === 'completed' && (latestExecution as any).htmlReport && !liveExecution.isRunning) {
       // Add a small delay to show loading animation
       setTimeout(() => {
         setIsExecuting(false);
         setHtmlReport((latestExecution as any).htmlReport);
       }, 1000); // Minimum 1 second loading
     }
-  }, [latestExecution, isExecuting, showCachedResults]);
+  }, [latestExecution, isExecuting, showCachedResults, liveExecution.isRunning]);
 
   // Add tab functionality after HTML report loads
   useEffect(() => {
