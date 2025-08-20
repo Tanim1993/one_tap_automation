@@ -121,7 +121,7 @@ class TestRunner {
       
       console.log('Loading collection from database configuration for project:', project.name);
       collectionToRun = project.configuration;
-      console.log('Successfully loaded collection with', collectionToRun.item?.length || 0, 'top-level items');
+      console.log('Successfully loaded collection with', (collectionToRun as any).item?.length || 0, 'top-level items');
     } catch (error) {
       console.error('Failed to load project configuration:', error);
       throw new Error('Failed to load project configuration: ' + (error as Error).message);
