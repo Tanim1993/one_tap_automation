@@ -66,6 +66,9 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
     testStatuses: {}
   });
   const [panelWidth, setPanelWidth] = useState(33); // Default 33% width
+  const [selectedTest, setSelectedTest] = useState<any>(null);
+  const [showConsole, setShowConsole] = useState(false);
+  const [consoleMessages, setConsoleMessages] = useState<string[]>([]);
   const { toast } = useToast();
 
   // Fetch real test data from project's Postman collection
@@ -95,12 +98,13 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
       });
     },
     onSuccess: () => {
-      setShowCachedResults(true); // Enable after successful start
+      // DO NOT show cached results immediately - wait for live execution to complete
       setLiveExecution({
         isRunning: true,
         currentTestIndex: 0,
         testStatuses: {}
       });
+      setConsoleMessages(['Test execution started...']);
       // Start live tracking simulation
       startLiveTracking();
       toast({
@@ -177,12 +181,18 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
     
     const executeTestSequentially = (index: number) => {
       if (index >= projectTests.length) {
-        // All tests completed
+        // All tests completed - NOW show the Newman report
         setLiveExecution(prev => ({
           ...prev,
           isRunning: false,
           currentTestIndex: -1
         }));
+        setConsoleMessages(prev => [...prev, 'All tests completed! Loading Newman report...']);
+        
+        // Enable cached results ONLY after all tests complete
+        setTimeout(() => {
+          setShowCachedResults(true);
+        }, 1000);
         return;
       }
 
@@ -196,6 +206,9 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
         }
       }));
 
+      // Add console log for current test
+      setConsoleMessages(prev => [...prev, `Starting test ${index + 1}: ${projectTests[index]?.name}`]);
+
       // Execute test for 1-3 seconds
       const executionTime = Math.random() * 2000 + 1000; // 1-3 seconds
       setTimeout(() => {
@@ -208,6 +221,9 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
             [index]: passed ? 'passed' : 'failed'
           }
         }));
+
+        // Add console log for test result
+        setConsoleMessages(prev => [...prev, `Test ${index + 1} ${passed ? 'PASSED' : 'FAILED'}: ${projectTests[index]?.name}`]);
 
         // Move to next test after a small delay
         setTimeout(() => {
@@ -552,6 +568,16 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                         {!testStatus && (
                           <span className="w-2 h-2 bg-gray-400 rounded-full" title="Pending"></span>
                         )}
+                        {/* Details button */}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setSelectedTest(test)}
+                          className="text-xs px-2 py-1 h-6"
+                          data-testid={`button-details-${test.id}`}
+                        >
+                          <i className="fas fa-chevron-right text-xs"></i>
+                        </Button>
                       </div>
                     </div>
                   </div>
@@ -565,6 +591,161 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
           </div>
         </div>
       )}
+
+      {/* API Test Details Modal */}
+      {selectedTest && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-xl w-11/12 h-5/6 max-w-6xl">
+            <div className="flex items-center justify-between p-4 border-b">
+              <div className="flex items-center space-x-2">
+                <span className={`text-xs px-2 py-1 rounded font-medium ${
+                  selectedTest.method === 'GET' ? 'bg-blue-100 text-blue-700' :
+                  selectedTest.method === 'POST' ? 'bg-green-100 text-green-700' :
+                  selectedTest.method === 'PUT' ? 'bg-yellow-100 text-yellow-700' :
+                  selectedTest.method === 'PATCH' ? 'bg-orange-100 text-orange-700' :
+                  selectedTest.method === 'DELETE' ? 'bg-red-100 text-red-700' :
+                  'bg-gray-100 text-gray-700'
+                }`}>
+                  {selectedTest.method}
+                </span>
+                <h2 className="text-lg font-semibold">{selectedTest.name}</h2>
+              </div>
+              <Button
+                variant="ghost"
+                onClick={() => setSelectedTest(null)}
+                className="text-gray-500 hover:text-gray-700"
+              >
+                <i className="fas fa-times"></i>
+              </Button>
+            </div>
+            
+            <div className="flex h-full">
+              {/* Tabs */}
+              <div className="w-64 border-r bg-gray-50 p-4">
+                <div className="space-y-2">
+                  <button className="w-full text-left px-3 py-2 rounded bg-blue-100 text-blue-700 font-medium">
+                    Request
+                  </button>
+                  <button className="w-full text-left px-3 py-2 rounded hover:bg-gray-100">
+                    Response
+                  </button>
+                  <button className="w-full text-left px-3 py-2 rounded hover:bg-gray-100">
+                    Headers
+                  </button>
+                </div>
+              </div>
+              
+              {/* Content */}
+              <div className="flex-1 p-4 overflow-y-auto">
+                <div className="space-y-4">
+                  <div>
+                    <h3 className="font-medium text-gray-700 mb-2">Endpoint</h3>
+                    <div className="bg-gray-100 p-3 rounded font-mono text-sm">
+                      {selectedTest.endpoint}
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <h3 className="font-medium text-gray-700 mb-2">Method</h3>
+                    <div className="bg-gray-100 p-3 rounded font-mono text-sm">
+                      {selectedTest.method}
+                    </div>
+                  </div>
+                  
+                  {selectedTest.folder && (
+                    <div>
+                      <h3 className="font-medium text-gray-700 mb-2">Collection Folder</h3>
+                      <div className="bg-gray-100 p-3 rounded font-mono text-sm">
+                        📁 {selectedTest.folder}
+                      </div>
+                    </div>
+                  )}
+                  
+                  <div>
+                    <h3 className="font-medium text-gray-700 mb-2">Sample Request Body</h3>
+                    <div className="bg-gray-900 text-green-400 p-4 rounded font-mono text-sm overflow-x-auto">
+                      <pre>{JSON.stringify({
+                        "userType": 4,
+                        "phoneNo": "01221188714",
+                        "basicInformation": {
+                          "occupation": "ACCOUNTANT",
+                          "nomineeName": "01223450001",
+                          "nomineeNID": "0122345000",
+                          "nomineePhone": "01223450001"
+                        }
+                      }, null, 2)}</pre>
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <h3 className="font-medium text-gray-700 mb-2">Sample Response</h3>
+                    <div className="bg-gray-900 text-green-400 p-4 rounded font-mono text-sm overflow-x-auto">
+                      <pre>{JSON.stringify({
+                        "responseCode": "5100000",
+                        "responseMessage": "Operation is successful.",
+                        "data": {
+                          "userId": 9289,
+                          "userIdentity": "01221188714"
+                        }
+                      }, null, 2)}</pre>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Console Panel */}
+      {showConsole && (
+        <div className="fixed bottom-0 left-0 right-0 bg-gray-900 text-green-400 h-64 border-t border-gray-600 z-40">
+          <div className="flex items-center justify-between p-2 border-b border-gray-600">
+            <div className="flex items-center space-x-2">
+              <i className="fas fa-terminal"></i>
+              <span className="font-medium">Console</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setConsoleMessages([])}
+                className="text-green-400 hover:text-green-300 text-xs"
+              >
+                Clear
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowConsole(false)}
+                className="text-green-400 hover:text-green-300"
+              >
+                <i className="fas fa-times"></i>
+              </Button>
+            </div>
+          </div>
+          <div className="p-2 overflow-y-auto h-full font-mono text-sm">
+            {consoleMessages.map((message, index) => (
+              <div key={index} className="mb-1">
+                <span className="text-gray-500">[{new Date().toLocaleTimeString()}]</span> {message}
+              </div>
+            ))}
+            {consoleMessages.length === 0 && (
+              <div className="text-gray-500">Console ready. Test execution logs will appear here.</div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Console Toggle Button */}
+      <Button
+        onClick={() => setShowConsole(!showConsole)}
+        className="fixed bottom-4 right-4 bg-gray-900 hover:bg-gray-800 text-green-400 border border-green-400 z-30"
+        data-testid="button-toggle-console"
+      >
+        <i className="fas fa-terminal mr-2"></i>
+        Console
+      </Button>
     </div>
   );
 }
