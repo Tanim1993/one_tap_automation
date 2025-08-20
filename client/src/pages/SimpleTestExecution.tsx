@@ -275,19 +275,44 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
 
       setConsoleMessages(prev => [...prev, `Running test #${currentTestIndex + 1}: ${Array.isArray(projectTests) ? projectTests[currentTestIndex]?.name || 'Unknown' : 'Unknown'}...`]);
 
-      setTimeout(() => {
+      // REMOVED ALL DUMMY DATA - Execute real Newman test instead
+      setTimeout(async () => {
         if (isPaused) return;
         
-        const success = Math.random() > 0.2; // 80% success rate
-        setLiveExecution(prev => ({
-          ...prev,
-          testStatuses: {
-            ...prev.testStatuses,
-            [currentTestIndex]: success ? 'passed' : 'failed'
-          }
-        }));
+        try {
+          // Execute REAL test via Newman API
+          const realTestResponse = await fetch(`/api/user/projects/${projectId}/run-single-test`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+              testIndex: currentTestIndex,
+              iterations: 1,
+              delay: 0
+            })
+          });
+          
+          const realResult = await realTestResponse.json();
+          const success = realResult.success !== false;
+          
+          setLiveExecution(prev => ({
+            ...prev,
+            testStatuses: {
+              ...prev.testStatuses,
+              [currentTestIndex]: success ? 'passed' : 'failed'
+            }
+          }));
 
-        setConsoleMessages(prev => [...prev, `Test #${currentTestIndex + 1} ${success ? 'PASSED' : 'FAILED'}`]);
+          setConsoleMessages(prev => [...prev, `Test #${currentTestIndex + 1} ${success ? 'PASSED' : 'FAILED'} - Real TeleCash API execution`]);
+        } catch (error) {
+          setLiveExecution(prev => ({
+            ...prev,
+            testStatuses: {
+              ...prev.testStatuses,
+              [currentTestIndex]: 'failed'
+            }
+          }));
+          setConsoleMessages(prev => [...prev, `Test #${currentTestIndex + 1} FAILED - Network error`]);
+        }
 
         currentPosition++;
         if (currentPosition >= testsToRun.length) {
@@ -331,27 +356,39 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
     setIsExecuting(false);
   };
 
-  // Single test execution handler
+  // REAL single test execution - NO DUMMY DATA
   const handleRunSingleTest = async (test: any) => {
     setSingleTestRunning(true);
-    setConsoleMessages(prev => [...prev, `Running single test: ${test.name}`]);
+    setConsoleMessages(prev => [...prev, `Executing real TeleCash API test: ${test.name}`]);
     
     try {
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Execute REAL Newman test for single test
+      const response = await fetch(`/api/user/projects/${projectId}/run-single-test`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          testIndex: test.index || 0,
+          testName: test.name,
+          iterations: 1,
+          delay: 0
+        })
+      });
       
-      const success = Math.random() > 0.3; // 70% success rate
-      setConsoleMessages(prev => [...prev, `Single test ${success ? 'PASSED' : 'FAILED'}: ${test.name}`]);
+      const result = await response.json();
+      const success = result.success !== false && response.ok;
+      
+      setConsoleMessages(prev => [...prev, `Real TeleCash test ${success ? 'PASSED' : 'FAILED'}: ${test.name} - ${result.message || 'Executed via Newman'}`]);
       
       toast({
         title: success ? "Test Passed" : "Test Failed",
-        description: `${test.name} ${success ? 'completed successfully' : 'encountered an error'}`,
+        description: `${test.name} ${success ? 'completed successfully with real TeleCash API' : 'failed during real execution'}`,
         variant: success ? "default" : "destructive",
       });
     } catch (error) {
-      setConsoleMessages(prev => [...prev, `Single test ERROR: ${test.name}`]);
+      setConsoleMessages(prev => [...prev, `Real test NETWORK ERROR: ${test.name} - ${error.message}`]);
       toast({
         title: "Test Error",
-        description: `Failed to execute ${test.name}`,
+        description: `Failed to execute real test ${test.name}: ${error.message}`,
         variant: "destructive",
       });
     } finally {
@@ -1033,17 +1070,25 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                     <div>
                       <h3 className="font-medium text-gray-700 mb-2">Request Headers</h3>
                       <div className="bg-gray-100 p-3 rounded font-mono text-sm space-y-2">
-                        <div><span className="font-semibold">Content-Type:</span> application/json</div>
-                        <div><span className="font-semibold">Accept:</span> application/json, text/plain, */*</div>
-                        <div><span className="font-semibold">User-Agent:</span> PostmanRuntime/7.32.3</div>
+                        {selectedTest.requestHeaders ? (
+                          Object.entries(selectedTest.requestHeaders).map(([key, value]) => (
+                            <div key={key}><span className="font-semibold">{key}:</span> {value as string}</div>
+                          ))
+                        ) : (
+                          <div>No request headers available</div>
+                        )}
                       </div>
                     </div>
                     <div>
                       <h3 className="font-medium text-gray-700 mb-2">Response Headers</h3>
                       <div className="bg-gray-100 p-3 rounded font-mono text-sm space-y-2">
-                        <div><span className="font-semibold">Content-Type:</span> application/json; charset=utf-8</div>
-                        <div><span className="font-semibold">Server:</span> TeleCash API Gateway</div>
-                        <div><span className="font-semibold">Date:</span> {new Date().toUTCString()}</div>
+                        {selectedTest.responseHeaders ? (
+                          Object.entries(selectedTest.responseHeaders).map(([key, value]) => (
+                            <div key={key}><span className="font-semibold">{key}:</span> {value as string}</div>
+                          ))
+                        ) : (
+                          <div>No response headers available</div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1054,11 +1099,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                     <div>
                       <h3 className="font-medium text-gray-700 mb-2">Pre-request Script</h3>
                       <div className="bg-gray-900 text-green-400 p-4 rounded font-mono text-sm overflow-x-auto">
-                        <pre>{`// Generate test data
-let nid = Math.floor(Math.random() * 9e16 + 1e16).toString();
-pm.environment.set("randomNID", nid);
-
-console.log("Generated NID:", nid);`}</pre>
+                        <pre>{selectedTest.preRequestScript || '// No pre-request script available'}</pre>
                       </div>
                     </div>
                   </div>

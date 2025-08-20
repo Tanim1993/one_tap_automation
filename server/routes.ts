@@ -9,6 +9,8 @@ import { testToolIntegrationService } from "./services/testToolIntegrations";
 import { exportService } from "./services/exportService";
 import { getTeleCashApiData } from "./utils/realTeleCashDataMapper";
 import fs from "fs";
+import newman from 'newman';
+import path from 'path';
 
 // Configure multer for file uploads
 const upload = multer({
@@ -904,6 +906,139 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
       res.status(500).json({ message: 'Failed to fetch dashboard data' });
+    }
+  });
+
+  // REAL Single Test Execution - NO DUMMY DATA
+  app.post('/api/user/projects/:projectId/run-single-test', isAuthenticated, async (req: any, res) => {
+    try {
+      const { projectId } = req.params;
+      const { testIndex, testName, iterations = 1, delay = 0 } = req.body;
+      
+      console.log(`Executing REAL single test - Project: ${projectId}, Test: ${testName || testIndex}`);
+      
+      // Get project from storage to access real configuration files
+      const project = await storage.getProject(projectId);
+      
+      if (!project || !project.configuration) {
+        return res.status(404).json({ 
+          success: false, 
+          message: 'Project or configuration not found' 
+        });
+      }
+      
+      // Create temporary collection file with only the selected test
+      const tempDir = path.join(process.cwd(), 'temp');
+      if (!fs.existsSync(tempDir)) {
+        fs.mkdirSync(tempDir, { recursive: true });
+      }
+      
+      const tempCollectionPath = path.join(tempDir, `single-test-${Date.now()}.json`);
+      const tempEnvPath = path.join(tempDir, `single-env-${Date.now()}.json`);
+      
+      // Extract single test from collection
+      const fullCollection = project.configuration;
+      const singleTestCollection = {
+        ...fullCollection,
+        item: []
+      };
+      
+      // Find and extract the specific test
+      function findTestByIndex(items: any[], currentIndex: number): { test: any; index: number } {
+        let index = 0;
+        for (const item of items) {
+          if (item.item) {
+            // This is a folder
+            const result = findTestByIndex(item.item, currentIndex - index);
+            if (result.test) return result;
+            index = result.index;
+          } else {
+            // This is a test
+            if (index === testIndex) {
+              return { test: item, index };
+            }
+            index++;
+          }
+        }
+        return { test: null, index };
+      }
+      
+      const { test } = findTestByIndex(fullCollection.item || [], 0);
+      
+      if (!test) {
+        return res.status(404).json({ 
+          success: false, 
+          message: `Test at index ${testIndex} not found` 
+        });
+      }
+      
+      singleTestCollection.item = [test];
+      
+      // Write temporary files
+      fs.writeFileSync(tempCollectionPath, JSON.stringify(singleTestCollection, null, 2));
+      
+      if (project.environmentVariables) {
+        fs.writeFileSync(tempEnvPath, JSON.stringify(project.environmentVariables, null, 2));
+      }
+      
+      // Execute with Newman
+      const newmanOptions: any = {
+        collection: tempCollectionPath,
+        iterationCount: iterations,
+        delayRequest: delay,
+        timeout: 30000,
+        timeoutRequest: 10000,
+        timeoutScript: 5000,
+        reporters: ['json'],
+        reporter: {
+          json: {
+            export: path.join(tempDir, `single-result-${Date.now()}.json`)
+          }
+        }
+      };
+      
+      if (project.environmentVariables && fs.existsSync(tempEnvPath)) {
+        newmanOptions.environment = tempEnvPath;
+      }
+      
+      newman.run(newmanOptions, (err, summary) => {
+        // Cleanup temp files
+        try {
+          if (fs.existsSync(tempCollectionPath)) fs.unlinkSync(tempCollectionPath);
+          if (fs.existsSync(tempEnvPath)) fs.unlinkSync(tempEnvPath);
+        } catch (cleanupError) {
+          console.error('Cleanup error:', cleanupError);
+        }
+        
+        if (err) {
+          console.error('Newman single test execution error:', err);
+          return res.status(500).json({ 
+            success: false, 
+            message: `Newman execution failed: ${err.message}` 
+          });
+        }
+        
+        const hasFailures = summary.run.failures && summary.run.failures.length > 0;
+        const success = !hasFailures && !summary.run.error;
+        
+        res.json({
+          success,
+          message: success ? 'Test executed successfully with real TeleCash API' : 'Test failed during real execution',
+          testName: test.name,
+          results: {
+            executions: summary.run.executions?.length || 0,
+            failures: summary.run.failures?.length || 0,
+            errors: summary.run.error ? 1 : 0
+          }
+        });
+      });
+      
+    } catch (error) {
+      console.error('Single test execution error:', error);
+      res.status(500).json({ 
+        success: false, 
+        message: `Failed to execute single test: ${error.message}` 
+      });
     }
   });
 
