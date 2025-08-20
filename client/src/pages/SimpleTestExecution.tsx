@@ -280,10 +280,13 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
         if (isPaused) return;
         
         try {
-          // Execute REAL test via Newman API
+          // Execute REAL test via Newman API with authentication
           const realTestResponse = await fetch(`/api/user/projects/${projectId}/run-single-test`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 
+              'Content-Type': 'application/json'
+            },
+            credentials: 'include',
             body: JSON.stringify({ 
               testIndex: currentTestIndex,
               iterations: 1,
@@ -362,10 +365,13 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
     setConsoleMessages(prev => [...prev, `Executing real TeleCash API test: ${test.name}`]);
     
     try {
-      // Execute REAL Newman test for single test
+      // Execute REAL Newman test for single test with authentication
       const response = await fetch(`/api/user/projects/${projectId}/run-single-test`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json'
+        },
+        credentials: 'include',
         body: JSON.stringify({ 
           testIndex: test.index || 0,
           testName: test.name,

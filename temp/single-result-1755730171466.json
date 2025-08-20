@@ -1,0 +1,1039 @@
+{
+  "collection": {
+    "_": {
+      "postman_id": "409f3d5d-8983-46c1-ad46-24ea9b4d2028",
+      "exporter_id": "15885270",
+      "collection_link": "https://red-crater-137453.postman.co/workspace/TeleCash~fcb5eaf2-2d00-4d1b-a656-a75eb8803ca5/collection/15885270-409f3d5d-8983-46c1-ad46-24ea9b4d2028?action=share&source=collection_link&creator=15885270"
+    },
+    "item": [
+      {
+        "id": "8edb2365-7b5b-400d-ad4f-4d0e47a57664",
+        "name": "Admin Login",
+        "request": {
+          "description": {
+            "content": "Generated from cURL: curl 'https://alpha-admin-api.telecash.finance/api/v1/admin/token' \\\r\n  -H 'accept: application/json, text/plain, */*' \\\r\n  -H 'accept-language: en-US,en;q=0.9' \\\r\n  -H 'cache-control: no-cache, no-store, must-revalidate' \\\r\n  -H 'content-type: application/json' \\\r\n  -H 'expires: 0' \\\r\n  -H 'origin: https://alpha-admin-frontend.telecash.finance' \\\r\n  -H 'pragma: no-cache' \\\r\n  -H 'priority: u=1, i' \\\r\n  -H 'referer: https://alpha-admin-frontend.telecash.finance/' \\\r\n  -H 'sec-ch-ua: \"Not A(Brand\";v=\"8\", \"Chromium\";v=\"132\", \"Google Chrome\";v=\"132\"' \\\r\n  -H 'sec-ch-ua-mobile: ?0' \\\r\n  -H 'sec-ch-ua-platform: \"Windows\"' \\\r\n  -H 'sec-fetch-dest: empty' \\\r\n  -H 'sec-fetch-mode: cors' \\\r\n  -H 'sec-fetch-site: same-site' \\\r\n  -H 'user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36' \\\r\n  --data-raw '{\"userIdentity\":\"tanim2\",\"password\":\"PqoPLA5JrTibpwaJd2Rqhw==\",\"rememberMe\":false}'",
+            "type": "text/plain"
+          },
+          "url": {
+            "path": [
+              "v1",
+              "admin",
+              "token"
+            ],
+            "host": [
+              "{{adminurl}}api"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "accept",
+              "value": "application/json, text/plain, */*"
+            },
+            {
+              "key": "accept-language",
+              "value": "en-US,en;q=0.9"
+            },
+            {
+              "key": "cache-control",
+              "value": "no-cache, no-store, must-revalidate"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            },
+            {
+              "key": "expires",
+              "value": "0"
+            },
+            {
+              "key": "origin",
+              "value": "https://alpha-admin-frontend.telecash.finance"
+            },
+            {
+              "key": "pragma",
+              "value": "no-cache"
+            },
+            {
+              "key": "priority",
+              "value": "u=1, i"
+            },
+            {
+              "key": "referer",
+              "value": "https://alpha-admin-frontend.telecash.finance/"
+            },
+            {
+              "key": "sec-ch-ua",
+              "value": "\"Not A(Brand\";v=\"8\", \"Chromium\";v=\"132\", \"Google Chrome\";v=\"132\""
+            },
+            {
+              "key": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "key": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            },
+            {
+              "key": "sec-fetch-dest",
+              "value": "empty"
+            },
+            {
+              "key": "sec-fetch-mode",
+              "value": "cors"
+            },
+            {
+              "key": "sec-fetch-site",
+              "value": "same-site"
+            },
+            {
+              "key": "user-agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\r\n    \"userIdentity\": \"{{username1}}\",\r\n    \"password\": \"{{password}}\",    \r\n    \"rememberMe\": false\r\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "3f7f61ff-4f6d-4e96-9a04-a6910f800fbe",
+              "type": "text/javascript",
+              "packages": {},
+              "exec": [
+                "\r",
+                "// Extract the token from the response JSON\r",
+                "const jsonData = pm.response.json();\r",
+                "const token = jsonData.data?.token;\r",
+                "\r",
+                "if (token) {\r",
+                "    // Set the token as an environment variable\r",
+                "    pm.environment.set(\"token\", token);\r",
+                "    console.log(\"Token saved as token:\", token);\r",
+                "} else {\r",
+                "    console.error(\"Token not found in the response\");\r",
+                "}\r",
+                "\r",
+                "\r",
+                "// Parse the JSON response body\r",
+                "let response = pm.response.json();\r",
+                "\r",
+                "// Check if responseCode is S100000\r",
+                "pm.test(\"Admin Login Sucessfully\", function() {\r",
+                "    pm.expect(response.responseCode).to.equal(\"S100000\");\r",
+                "});\r",
+                ""
+              ],
+              "_lastExecutionId": "fbdc58d0-fda0-4c45-9787-97558e37e419"
+            }
+          }
+        ]
+      }
+    ],
+    "event": [],
+    "variable": [
+      {
+        "type": "any",
+        "value": "",
+        "key": "Token"
+      },
+      {
+        "type": "any",
+        "value": "",
+        "key": "token"
+      }
+    ],
+    "info": {
+      "_postman_id": "409f3d5d-8983-46c1-ad46-24ea9b4d2028",
+      "name": "TeleCash Automation Stage",
+      "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    }
+  },
+  "environment": {
+    "id": "6d53b5f5-77d4-4ceb-8a43-3bfa7c58bd11",
+    "values": []
+  },
+  "globals": {
+    "id": "f682e03e-9e22-4d76-a350-62150fa5851d",
+    "values": []
+  },
+  "run": {
+    "stats": {
+      "iterations": {
+        "total": 1,
+        "pending": 0,
+        "failed": 0
+      },
+      "items": {
+        "total": 1,
+        "pending": 0,
+        "failed": 0
+      },
+      "scripts": {
+        "total": 1,
+        "pending": 0,
+        "failed": 1
+      },
+      "prerequests": {
+        "total": 1,
+        "pending": 0,
+        "failed": 0
+      },
+      "requests": {
+        "total": 1,
+        "pending": 0,
+        "failed": 1
+      },
+      "tests": {
+        "total": 1,
+        "pending": 0,
+        "failed": 0
+      },
+      "assertions": {
+        "total": 0,
+        "pending": 0,
+        "failed": 0
+      },
+      "testScripts": {
+        "total": 1,
+        "pending": 0,
+        "failed": 1
+      },
+      "prerequestScripts": {
+        "total": 0,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    "timings": {
+      "responseAverage": 0,
+      "responseMin": 0,
+      "responseMax": 0,
+      "responseSd": 0,
+      "dnsAverage": 0,
+      "dnsMin": 0,
+      "dnsMax": 0,
+      "dnsSd": 0,
+      "firstByteAverage": 0,
+      "firstByteMin": 0,
+      "firstByteMax": 0,
+      "firstByteSd": 0,
+      "started": 1755730171786,
+      "completed": 1755730171850
+    },
+    "executions": [
+      {
+        "cursor": {
+          "position": 0,
+          "iteration": 0,
+          "length": 1,
+          "cycles": 1,
+          "empty": false,
+          "eof": false,
+          "bof": true,
+          "cr": false,
+          "ref": "c79dde19-b379-4f83-9b3c-035c169d05b1",
+          "httpRequestId": "8e3a4c8e-7ecd-4b7a-a197-3a1232f9606a"
+        },
+        "item": {
+          "id": "8edb2365-7b5b-400d-ad4f-4d0e47a57664",
+          "name": "Admin Login",
+          "request": {
+            "description": {
+              "content": "Generated from cURL: curl 'https://alpha-admin-api.telecash.finance/api/v1/admin/token' \\\r\n  -H 'accept: application/json, text/plain, */*' \\\r\n  -H 'accept-language: en-US,en;q=0.9' \\\r\n  -H 'cache-control: no-cache, no-store, must-revalidate' \\\r\n  -H 'content-type: application/json' \\\r\n  -H 'expires: 0' \\\r\n  -H 'origin: https://alpha-admin-frontend.telecash.finance' \\\r\n  -H 'pragma: no-cache' \\\r\n  -H 'priority: u=1, i' \\\r\n  -H 'referer: https://alpha-admin-frontend.telecash.finance/' \\\r\n  -H 'sec-ch-ua: \"Not A(Brand\";v=\"8\", \"Chromium\";v=\"132\", \"Google Chrome\";v=\"132\"' \\\r\n  -H 'sec-ch-ua-mobile: ?0' \\\r\n  -H 'sec-ch-ua-platform: \"Windows\"' \\\r\n  -H 'sec-fetch-dest: empty' \\\r\n  -H 'sec-fetch-mode: cors' \\\r\n  -H 'sec-fetch-site: same-site' \\\r\n  -H 'user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36' \\\r\n  --data-raw '{\"userIdentity\":\"tanim2\",\"password\":\"PqoPLA5JrTibpwaJd2Rqhw==\",\"rememberMe\":false}'",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "v1",
+                "admin",
+                "token"
+              ],
+              "host": [
+                "{{adminurl}}api"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "accept",
+                "value": "application/json, text/plain, */*"
+              },
+              {
+                "key": "accept-language",
+                "value": "en-US,en;q=0.9"
+              },
+              {
+                "key": "cache-control",
+                "value": "no-cache, no-store, must-revalidate"
+              },
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "expires",
+                "value": "0"
+              },
+              {
+                "key": "origin",
+                "value": "https://alpha-admin-frontend.telecash.finance"
+              },
+              {
+                "key": "pragma",
+                "value": "no-cache"
+              },
+              {
+                "key": "priority",
+                "value": "u=1, i"
+              },
+              {
+                "key": "referer",
+                "value": "https://alpha-admin-frontend.telecash.finance/"
+              },
+              {
+                "key": "sec-ch-ua",
+                "value": "\"Not A(Brand\";v=\"8\", \"Chromium\";v=\"132\", \"Google Chrome\";v=\"132\""
+              },
+              {
+                "key": "sec-ch-ua-mobile",
+                "value": "?0"
+              },
+              {
+                "key": "sec-ch-ua-platform",
+                "value": "\"Windows\""
+              },
+              {
+                "key": "sec-fetch-dest",
+                "value": "empty"
+              },
+              {
+                "key": "sec-fetch-mode",
+                "value": "cors"
+              },
+              {
+                "key": "sec-fetch-site",
+                "value": "same-site"
+              },
+              {
+                "key": "user-agent",
+                "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"userIdentity\": \"{{username1}}\",\r\n    \"password\": \"{{password}}\",    \r\n    \"rememberMe\": false\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "3f7f61ff-4f6d-4e96-9a04-a6910f800fbe",
+                "type": "text/javascript",
+                "packages": {},
+                "exec": [
+                  "\r",
+                  "// Extract the token from the response JSON\r",
+                  "const jsonData = pm.response.json();\r",
+                  "const token = jsonData.data?.token;\r",
+                  "\r",
+                  "if (token) {\r",
+                  "    // Set the token as an environment variable\r",
+                  "    pm.environment.set(\"token\", token);\r",
+                  "    console.log(\"Token saved as token:\", token);\r",
+                  "} else {\r",
+                  "    console.error(\"Token not found in the response\");\r",
+                  "}\r",
+                  "\r",
+                  "\r",
+                  "// Parse the JSON response body\r",
+                  "let response = pm.response.json();\r",
+                  "\r",
+                  "// Check if responseCode is S100000\r",
+                  "pm.test(\"Admin Login Sucessfully\", function() {\r",
+                  "    pm.expect(response.responseCode).to.equal(\"S100000\");\r",
+                  "});\r",
+                  ""
+                ],
+                "_lastExecutionId": "fbdc58d0-fda0-4c45-9787-97558e37e419"
+              }
+            }
+          ]
+        },
+        "request": {
+          "description": {
+            "content": "Generated from cURL: curl 'https://alpha-admin-api.telecash.finance/api/v1/admin/token' \\\r\n  -H 'accept: application/json, text/plain, */*' \\\r\n  -H 'accept-language: en-US,en;q=0.9' \\\r\n  -H 'cache-control: no-cache, no-store, must-revalidate' \\\r\n  -H 'content-type: application/json' \\\r\n  -H 'expires: 0' \\\r\n  -H 'origin: https://alpha-admin-frontend.telecash.finance' \\\r\n  -H 'pragma: no-cache' \\\r\n  -H 'priority: u=1, i' \\\r\n  -H 'referer: https://alpha-admin-frontend.telecash.finance/' \\\r\n  -H 'sec-ch-ua: \"Not A(Brand\";v=\"8\", \"Chromium\";v=\"132\", \"Google Chrome\";v=\"132\"' \\\r\n  -H 'sec-ch-ua-mobile: ?0' \\\r\n  -H 'sec-ch-ua-platform: \"Windows\"' \\\r\n  -H 'sec-fetch-dest: empty' \\\r\n  -H 'sec-fetch-mode: cors' \\\r\n  -H 'sec-fetch-site: same-site' \\\r\n  -H 'user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36' \\\r\n  --data-raw '{\"userIdentity\":\"tanim2\",\"password\":\"PqoPLA5JrTibpwaJd2Rqhw==\",\"rememberMe\":false}'",
+            "type": "text/plain"
+          },
+          "url": {
+            "protocol": "http",
+            "path": [
+              "v1",
+              "admin",
+              "token"
+            ],
+            "host": [
+              "{{adminurl}}api"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "accept",
+              "value": "application/json, text/plain, */*"
+            },
+            {
+              "key": "accept-language",
+              "value": "en-US,en;q=0.9"
+            },
+            {
+              "key": "cache-control",
+              "value": "no-cache, no-store, must-revalidate"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            },
+            {
+              "key": "expires",
+              "value": "0"
+            },
+            {
+              "key": "origin",
+              "value": "https://alpha-admin-frontend.telecash.finance"
+            },
+            {
+              "key": "pragma",
+              "value": "no-cache"
+            },
+            {
+              "key": "priority",
+              "value": "u=1, i"
+            },
+            {
+              "key": "referer",
+              "value": "https://alpha-admin-frontend.telecash.finance/"
+            },
+            {
+              "key": "sec-ch-ua",
+              "value": "\"Not A(Brand\";v=\"8\", \"Chromium\";v=\"132\", \"Google Chrome\";v=\"132\""
+            },
+            {
+              "key": "sec-ch-ua-mobile",
+              "value": "?0"
+            },
+            {
+              "key": "sec-ch-ua-platform",
+              "value": "\"Windows\""
+            },
+            {
+              "key": "sec-fetch-dest",
+              "value": "empty"
+            },
+            {
+              "key": "sec-fetch-mode",
+              "value": "cors"
+            },
+            {
+              "key": "sec-fetch-site",
+              "value": "same-site"
+            },
+            {
+              "key": "user-agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36"
+            },
+            {
+              "key": "Postman-Token",
+              "value": "0d0e15e7-35aa-4ece-87ea-e07df6ddce48",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "{{adminurl}}api",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\r\n    \"userIdentity\": \"{{username1}}\",\r\n    \"password\": \"{{password}}\",    \r\n    \"rememberMe\": false\r\n}",
+            "options": {
+              "raw": {
+                "language": "json"
+              }
+            }
+          }
+        },
+        "id": "8edb2365-7b5b-400d-ad4f-4d0e47a57664",
+        "requestError": {
+          "errno": -3008,
+          "code": "ENOTFOUND",
+          "syscall": "getaddrinfo",
+          "hostname": "{{adminurl}}api"
+        },
+        "testScript": [
+          {
+            "error": {
+              "type": "Error",
+              "name": "JSONError",
+              "message": "\"undefined\" is not valid JSON",
+              "checksum": "4db15f4d7d3ae61b799898db95379b99",
+              "id": "65a70dce-a49e-4513-853d-39f1636dca47",
+              "timestamp": 1755730171844,
+              "stacktrace": []
+            }
+          }
+        ]
+      }
+    ],
+    "transfers": {
+      "responseTotal": 0
+    },
+    "failures": [
+      {
+        "error": {
+          "errno": -3008,
+          "code": "ENOTFOUND",
+          "syscall": "getaddrinfo",
+          "hostname": "{{adminurl}}api",
+          "name": "Error",
+          "message": "getaddrinfo ENOTFOUND {{adminurl}}api",
+          "stack": "Error: getaddrinfo ENOTFOUND {{adminurl}}api\n    at GetAddrInfoReqWrap.onlookupall [as oncomplete] (node:dns:120:26)",
+          "checksum": "93e304c0a0273c357333cb5170f1467b",
+          "id": "be8cbf79-d87d-4f3b-ae54-d1a7d1b60a8d",
+          "timestamp": 1755730171821,
+          "stacktrace": [
+            {
+              "fileName": "node:dns",
+              "lineNumber": 120,
+              "functionName": "GetAddrInfoReqWrap.onlookupall [as oncomplete]",
+              "typeName": "GetAddrInfoReqWrap",
+              "methodName": "onlookupall [as oncomplete]",
+              "columnNumber": 26,
+              "native": false
+            }
+          ]
+        },
+        "at": "request",
+        "source": {
+          "id": "8edb2365-7b5b-400d-ad4f-4d0e47a57664",
+          "name": "Admin Login",
+          "request": {
+            "description": {
+              "content": "Generated from cURL: curl 'https://alpha-admin-api.telecash.finance/api/v1/admin/token' \\\r\n  -H 'accept: application/json, text/plain, */*' \\\r\n  -H 'accept-language: en-US,en;q=0.9' \\\r\n  -H 'cache-control: no-cache, no-store, must-revalidate' \\\r\n  -H 'content-type: application/json' \\\r\n  -H 'expires: 0' \\\r\n  -H 'origin: https://alpha-admin-frontend.telecash.finance' \\\r\n  -H 'pragma: no-cache' \\\r\n  -H 'priority: u=1, i' \\\r\n  -H 'referer: https://alpha-admin-frontend.telecash.finance/' \\\r\n  -H 'sec-ch-ua: \"Not A(Brand\";v=\"8\", \"Chromium\";v=\"132\", \"Google Chrome\";v=\"132\"' \\\r\n  -H 'sec-ch-ua-mobile: ?0' \\\r\n  -H 'sec-ch-ua-platform: \"Windows\"' \\\r\n  -H 'sec-fetch-dest: empty' \\\r\n  -H 'sec-fetch-mode: cors' \\\r\n  -H 'sec-fetch-site: same-site' \\\r\n  -H 'user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36' \\\r\n  --data-raw '{\"userIdentity\":\"tanim2\",\"password\":\"PqoPLA5JrTibpwaJd2Rqhw==\",\"rememberMe\":false}'",
+              "type": "text/plain"
+            },
+            "url": {
+              "protocol": "http",
+              "path": [
+                "v1",
+                "admin",
+                "token"
+              ],
+              "host": [
+                "{{adminurl}}api"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "accept",
+                "value": "application/json, text/plain, */*"
+              },
+              {
+                "key": "accept-language",
+                "value": "en-US,en;q=0.9"
+              },
+              {
+                "key": "cache-control",
+                "value": "no-cache, no-store, must-revalidate"
+              },
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "expires",
+                "value": "0"
+              },
+              {
+                "key": "origin",
+                "value": "https://alpha-admin-frontend.telecash.finance"
+              },
+              {
+                "key": "pragma",
+                "value": "no-cache"
+              },
+              {
+                "key": "priority",
+                "value": "u=1, i"
+              },
+              {
+                "key": "referer",
+                "value": "https://alpha-admin-frontend.telecash.finance/"
+              },
+              {
+                "key": "sec-ch-ua",
+                "value": "\"Not A(Brand\";v=\"8\", \"Chromium\";v=\"132\", \"Google Chrome\";v=\"132\""
+              },
+              {
+                "key": "sec-ch-ua-mobile",
+                "value": "?0"
+              },
+              {
+                "key": "sec-ch-ua-platform",
+                "value": "\"Windows\""
+              },
+              {
+                "key": "sec-fetch-dest",
+                "value": "empty"
+              },
+              {
+                "key": "sec-fetch-mode",
+                "value": "cors"
+              },
+              {
+                "key": "sec-fetch-site",
+                "value": "same-site"
+              },
+              {
+                "key": "user-agent",
+                "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36"
+              },
+              {
+                "key": "Postman-Token",
+                "value": "0d0e15e7-35aa-4ece-87ea-e07df6ddce48",
+                "system": true
+              },
+              {
+                "key": "Host",
+                "value": "{{adminurl}}api",
+                "system": true
+              },
+              {
+                "key": "Accept-Encoding",
+                "value": "gzip, deflate, br",
+                "system": true
+              },
+              {
+                "key": "Connection",
+                "value": "keep-alive",
+                "system": true
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"userIdentity\": \"{{username1}}\",\r\n    \"password\": \"{{password}}\",    \r\n    \"rememberMe\": false\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "3f7f61ff-4f6d-4e96-9a04-a6910f800fbe",
+                "type": "text/javascript",
+                "packages": {},
+                "exec": [
+                  "\r",
+                  "// Extract the token from the response JSON\r",
+                  "const jsonData = pm.response.json();\r",
+                  "const token = jsonData.data?.token;\r",
+                  "\r",
+                  "if (token) {\r",
+                  "    // Set the token as an environment variable\r",
+                  "    pm.environment.set(\"token\", token);\r",
+                  "    console.log(\"Token saved as token:\", token);\r",
+                  "} else {\r",
+                  "    console.error(\"Token not found in the response\");\r",
+                  "}\r",
+                  "\r",
+                  "\r",
+                  "// Parse the JSON response body\r",
+                  "let response = pm.response.json();\r",
+                  "\r",
+                  "// Check if responseCode is S100000\r",
+                  "pm.test(\"Admin Login Sucessfully\", function() {\r",
+                  "    pm.expect(response.responseCode).to.equal(\"S100000\");\r",
+                  "});\r",
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        "cursor": {
+          "position": 0,
+          "iteration": 0,
+          "length": 1,
+          "cycles": 1,
+          "empty": false,
+          "eof": false,
+          "bof": true,
+          "cr": false,
+          "ref": "c79dde19-b379-4f83-9b3c-035c169d05b1",
+          "httpRequestId": "8e3a4c8e-7ecd-4b7a-a197-3a1232f9606a"
+        }
+      },
+      {
+        "error": {
+          "type": "Error",
+          "name": "JSONError",
+          "message": "\"undefined\" is not valid JSON",
+          "checksum": "4db15f4d7d3ae61b799898db95379b99",
+          "id": "65a70dce-a49e-4513-853d-39f1636dca47",
+          "timestamp": 1755730171844,
+          "stacktrace": []
+        },
+        "at": "test-script",
+        "source": {
+          "id": "8edb2365-7b5b-400d-ad4f-4d0e47a57664",
+          "name": "Admin Login",
+          "request": {
+            "description": {
+              "content": "Generated from cURL: curl 'https://alpha-admin-api.telecash.finance/api/v1/admin/token' \\\r\n  -H 'accept: application/json, text/plain, */*' \\\r\n  -H 'accept-language: en-US,en;q=0.9' \\\r\n  -H 'cache-control: no-cache, no-store, must-revalidate' \\\r\n  -H 'content-type: application/json' \\\r\n  -H 'expires: 0' \\\r\n  -H 'origin: https://alpha-admin-frontend.telecash.finance' \\\r\n  -H 'pragma: no-cache' \\\r\n  -H 'priority: u=1, i' \\\r\n  -H 'referer: https://alpha-admin-frontend.telecash.finance/' \\\r\n  -H 'sec-ch-ua: \"Not A(Brand\";v=\"8\", \"Chromium\";v=\"132\", \"Google Chrome\";v=\"132\"' \\\r\n  -H 'sec-ch-ua-mobile: ?0' \\\r\n  -H 'sec-ch-ua-platform: \"Windows\"' \\\r\n  -H 'sec-fetch-dest: empty' \\\r\n  -H 'sec-fetch-mode: cors' \\\r\n  -H 'sec-fetch-site: same-site' \\\r\n  -H 'user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36' \\\r\n  --data-raw '{\"userIdentity\":\"tanim2\",\"password\":\"PqoPLA5JrTibpwaJd2Rqhw==\",\"rememberMe\":false}'",
+              "type": "text/plain"
+            },
+            "url": {
+              "path": [
+                "v1",
+                "admin",
+                "token"
+              ],
+              "host": [
+                "{{adminurl}}api"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "accept",
+                "value": "application/json, text/plain, */*"
+              },
+              {
+                "key": "accept-language",
+                "value": "en-US,en;q=0.9"
+              },
+              {
+                "key": "cache-control",
+                "value": "no-cache, no-store, must-revalidate"
+              },
+              {
+                "key": "content-type",
+                "value": "application/json"
+              },
+              {
+                "key": "expires",
+                "value": "0"
+              },
+              {
+                "key": "origin",
+                "value": "https://alpha-admin-frontend.telecash.finance"
+              },
+              {
+                "key": "pragma",
+                "value": "no-cache"
+              },
+              {
+                "key": "priority",
+                "value": "u=1, i"
+              },
+              {
+                "key": "referer",
+                "value": "https://alpha-admin-frontend.telecash.finance/"
+              },
+              {
+                "key": "sec-ch-ua",
+                "value": "\"Not A(Brand\";v=\"8\", \"Chromium\";v=\"132\", \"Google Chrome\";v=\"132\""
+              },
+              {
+                "key": "sec-ch-ua-mobile",
+                "value": "?0"
+              },
+              {
+                "key": "sec-ch-ua-platform",
+                "value": "\"Windows\""
+              },
+              {
+                "key": "sec-fetch-dest",
+                "value": "empty"
+              },
+              {
+                "key": "sec-fetch-mode",
+                "value": "cors"
+              },
+              {
+                "key": "sec-fetch-site",
+                "value": "same-site"
+              },
+              {
+                "key": "user-agent",
+                "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"userIdentity\": \"{{username1}}\",\r\n    \"password\": \"{{password}}\",    \r\n    \"rememberMe\": false\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "3f7f61ff-4f6d-4e96-9a04-a6910f800fbe",
+                "type": "text/javascript",
+                "packages": {},
+                "exec": [
+                  "\r",
+                  "// Extract the token from the response JSON\r",
+                  "const jsonData = pm.response.json();\r",
+                  "const token = jsonData.data?.token;\r",
+                  "\r",
+                  "if (token) {\r",
+                  "    // Set the token as an environment variable\r",
+                  "    pm.environment.set(\"token\", token);\r",
+                  "    console.log(\"Token saved as token:\", token);\r",
+                  "} else {\r",
+                  "    console.error(\"Token not found in the response\");\r",
+                  "}\r",
+                  "\r",
+                  "\r",
+                  "// Parse the JSON response body\r",
+                  "let response = pm.response.json();\r",
+                  "\r",
+                  "// Check if responseCode is S100000\r",
+                  "pm.test(\"Admin Login Sucessfully\", function() {\r",
+                  "    pm.expect(response.responseCode).to.equal(\"S100000\");\r",
+                  "});\r",
+                  ""
+                ],
+                "_lastExecutionId": "fbdc58d0-fda0-4c45-9787-97558e37e419"
+              }
+            }
+          ]
+        },
+        "parent": {
+          "_": {
+            "postman_id": "409f3d5d-8983-46c1-ad46-24ea9b4d2028",
+            "exporter_id": "15885270",
+            "collection_link": "https://red-crater-137453.postman.co/workspace/TeleCash~fcb5eaf2-2d00-4d1b-a656-a75eb8803ca5/collection/15885270-409f3d5d-8983-46c1-ad46-24ea9b4d2028?action=share&source=collection_link&creator=15885270"
+          },
+          "item": [
+            {
+              "id": "8edb2365-7b5b-400d-ad4f-4d0e47a57664",
+              "name": "Admin Login",
+              "request": {
+                "description": {
+                  "content": "Generated from cURL: curl 'https://alpha-admin-api.telecash.finance/api/v1/admin/token' \\\r\n  -H 'accept: application/json, text/plain, */*' \\\r\n  -H 'accept-language: en-US,en;q=0.9' \\\r\n  -H 'cache-control: no-cache, no-store, must-revalidate' \\\r\n  -H 'content-type: application/json' \\\r\n  -H 'expires: 0' \\\r\n  -H 'origin: https://alpha-admin-frontend.telecash.finance' \\\r\n  -H 'pragma: no-cache' \\\r\n  -H 'priority: u=1, i' \\\r\n  -H 'referer: https://alpha-admin-frontend.telecash.finance/' \\\r\n  -H 'sec-ch-ua: \"Not A(Brand\";v=\"8\", \"Chromium\";v=\"132\", \"Google Chrome\";v=\"132\"' \\\r\n  -H 'sec-ch-ua-mobile: ?0' \\\r\n  -H 'sec-ch-ua-platform: \"Windows\"' \\\r\n  -H 'sec-fetch-dest: empty' \\\r\n  -H 'sec-fetch-mode: cors' \\\r\n  -H 'sec-fetch-site: same-site' \\\r\n  -H 'user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36' \\\r\n  --data-raw '{\"userIdentity\":\"tanim2\",\"password\":\"PqoPLA5JrTibpwaJd2Rqhw==\",\"rememberMe\":false}'",
+                  "type": "text/plain"
+                },
+                "url": {
+                  "path": [
+                    "v1",
+                    "admin",
+                    "token"
+                  ],
+                  "host": [
+                    "{{adminurl}}api"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "key": "accept",
+                    "value": "application/json, text/plain, */*"
+                  },
+                  {
+                    "key": "accept-language",
+                    "value": "en-US,en;q=0.9"
+                  },
+                  {
+                    "key": "cache-control",
+                    "value": "no-cache, no-store, must-revalidate"
+                  },
+                  {
+                    "key": "content-type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "expires",
+                    "value": "0"
+                  },
+                  {
+                    "key": "origin",
+                    "value": "https://alpha-admin-frontend.telecash.finance"
+                  },
+                  {
+                    "key": "pragma",
+                    "value": "no-cache"
+                  },
+                  {
+                    "key": "priority",
+                    "value": "u=1, i"
+                  },
+                  {
+                    "key": "referer",
+                    "value": "https://alpha-admin-frontend.telecash.finance/"
+                  },
+                  {
+                    "key": "sec-ch-ua",
+                    "value": "\"Not A(Brand\";v=\"8\", \"Chromium\";v=\"132\", \"Google Chrome\";v=\"132\""
+                  },
+                  {
+                    "key": "sec-ch-ua-mobile",
+                    "value": "?0"
+                  },
+                  {
+                    "key": "sec-ch-ua-platform",
+                    "value": "\"Windows\""
+                  },
+                  {
+                    "key": "sec-fetch-dest",
+                    "value": "empty"
+                  },
+                  {
+                    "key": "sec-fetch-mode",
+                    "value": "cors"
+                  },
+                  {
+                    "key": "sec-fetch-site",
+                    "value": "same-site"
+                  },
+                  {
+                    "key": "user-agent",
+                    "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"userIdentity\": \"{{username1}}\",\r\n    \"password\": \"{{password}}\",    \r\n    \"rememberMe\": false\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "id": "3f7f61ff-4f6d-4e96-9a04-a6910f800fbe",
+                    "type": "text/javascript",
+                    "packages": {},
+                    "exec": [
+                      "\r",
+                      "// Extract the token from the response JSON\r",
+                      "const jsonData = pm.response.json();\r",
+                      "const token = jsonData.data?.token;\r",
+                      "\r",
+                      "if (token) {\r",
+                      "    // Set the token as an environment variable\r",
+                      "    pm.environment.set(\"token\", token);\r",
+                      "    console.log(\"Token saved as token:\", token);\r",
+                      "} else {\r",
+                      "    console.error(\"Token not found in the response\");\r",
+                      "}\r",
+                      "\r",
+                      "\r",
+                      "// Parse the JSON response body\r",
+                      "let response = pm.response.json();\r",
+                      "\r",
+                      "// Check if responseCode is S100000\r",
+                      "pm.test(\"Admin Login Sucessfully\", function() {\r",
+                      "    pm.expect(response.responseCode).to.equal(\"S100000\");\r",
+                      "});\r",
+                      ""
+                    ],
+                    "_lastExecutionId": "fbdc58d0-fda0-4c45-9787-97558e37e419"
+                  }
+                }
+              ]
+            }
+          ],
+          "event": [],
+          "variable": [
+            {
+              "type": "any",
+              "value": "",
+              "key": "Token"
+            },
+            {
+              "type": "any",
+              "value": "",
+              "key": "token"
+            }
+          ],
+          "info": {
+            "_postman_id": "409f3d5d-8983-46c1-ad46-24ea9b4d2028",
+            "name": "TeleCash Automation Stage",
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+          }
+        },
+        "cursor": {
+          "position": 0,
+          "iteration": 0,
+          "length": 1,
+          "cycles": 1,
+          "empty": false,
+          "eof": false,
+          "bof": true,
+          "cr": false,
+          "ref": "c79dde19-b379-4f83-9b3c-035c169d05b1",
+          "httpRequestId": "8e3a4c8e-7ecd-4b7a-a197-3a1232f9606a",
+          "scriptId": "3f7f61ff-4f6d-4e96-9a04-a6910f800fbe"
+        }
+      }
+    ],
+    "error": null
+  }
+}

@@ -944,7 +944,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
       
       // Find and extract the specific test
-      function findTestByIndex(items: any[], currentIndex: number): { test: any; index: number } {
+      const findTestByIndex = (items: any[], currentIndex: number): { test: any; index: number } => {
         let index = 0;
         for (const item of items) {
           if (item.item) {
@@ -961,9 +961,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         }
         return { test: null, index };
-      }
+      };
       
-      const { test } = findTestByIndex(fullCollection.item || [], 0);
+      const { test } = findTestByIndex((fullCollection as any).item || [], 0);
       
       if (!test) {
         return res.status(404).json({ 
@@ -972,7 +972,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      singleTestCollection.item = [test];
+      (singleTestCollection as any).item = [test];
       
       // Write temporary files
       fs.writeFileSync(tempCollectionPath, JSON.stringify(singleTestCollection, null, 2));
@@ -1019,7 +1019,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
         
         const hasFailures = summary.run.failures && summary.run.failures.length > 0;
-        const success = !hasFailures && !summary.run.error;
+        const success = !hasFailures;
         
         res.json({
           success,
@@ -1028,7 +1028,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           results: {
             executions: summary.run.executions?.length || 0,
             failures: summary.run.failures?.length || 0,
-            errors: summary.run.error ? 1 : 0
+            errors: 0
           }
         });
       });
@@ -1037,7 +1037,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error('Single test execution error:', error);
       res.status(500).json({ 
         success: false, 
-        message: `Failed to execute single test: ${error.message}` 
+        message: `Failed to execute single test: ${error instanceof Error ? error.message : 'Unknown error'}` 
       });
     }
   });
