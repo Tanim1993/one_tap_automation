@@ -993,7 +993,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('Running first test:', firstTest.name);
       
       // Fix CryptoJS conflicts by replacing const declarations with safer versions
+      console.log('🔧 Applying CryptoJS fixes to single test...');
       const fixedFirstTest = fixCryptoJSConflicts(firstTest);
+      console.log('✅ CryptoJS fixes applied to test:', firstTest.name);
       
       const singleTestCollection = {
         ...fullCollection,
@@ -1129,8 +1131,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Helper method to fix CryptoJS conflicts
-  function fixCryptoJSConflicts(testItem: any): any {
+// Helper function to fix CryptoJS conflicts (moved outside to be accessible)
+function fixCryptoJSConflicts(testItem: any): any {
     if (!testItem) return testItem;
     
     const fixedItem = JSON.parse(JSON.stringify(testItem)); // Deep clone
