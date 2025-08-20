@@ -58,7 +58,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
   const [timeDelay, setTimeDelay] = useState(0);
   const [selectedTests, setSelectedTests] = useState<Set<number>>(new Set());
   const [selectAll, setSelectAll] = useState(false);
-  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set(['root']));
   const [liveExecution, setLiveExecution] = useState<{
     isRunning: boolean;
     currentTestIndex: number;
@@ -160,13 +160,14 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
     }
   }, [selectedTests, projectTests]);
 
-  // Group tests by folder
+  // Group tests by nested folder structure like Postman
   const groupedTests = useMemo(() => {
     if (!projectTests || !Array.isArray(projectTests)) return {};
     
     const groups: { [key: string]: Array<{ test: any; index: number }> } = {};
     
     projectTests.forEach((test, index) => {
+      // Create nested folder structure like "TeleCash Automation Stage > User Onboard > Distributor Onboard & Pin Reset"
       const folder = test.folder || 'Ungrouped Tests';
       if (!groups[folder]) {
         groups[folder] = [];
@@ -242,30 +243,37 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
     setShowTestList(!showTestList);
   };
 
-  // Live execution simulation
+  // Live execution simulation - only run SELECTED tests
   const startLiveExecution = () => {
-    const testCount = selectedTests.size > 0 ? selectedTests.size : (projectTests?.length || 0);
+    const selectedTestIndices = Array.from(selectedTests);
+    const testCount = selectedTestIndices.length > 0 ? selectedTestIndices.length : (Array.isArray(projectTests) ? projectTests.length : 0);
+    
     setLiveExecution({
       isRunning: true,
       currentTestIndex: 0,
       testStatuses: {}
     });
-    setConsoleMessages([`Starting execution of ${testCount} tests...`]);
+    setConsoleMessages([`Starting execution of ${testCount} selected tests...`]);
 
-    let currentIndex = 0;
+    let currentPosition = 0;
+    const testsToRun = selectedTestIndices.length > 0 ? selectedTestIndices : (Array.isArray(projectTests) ? projectTests.map((_, i) => i) : []);
+    
     const interval = setInterval(() => {
       if (isPaused) return;
 
+      const currentTestIndex = testsToRun[currentPosition];
+      if (currentTestIndex === undefined) return;
+      
       setLiveExecution(prev => ({
         ...prev,
-        currentTestIndex: currentIndex,
+        currentTestIndex: currentTestIndex,
         testStatuses: {
           ...prev.testStatuses,
-          [currentIndex]: 'running'
+          [currentTestIndex]: 'running'
         }
       }));
 
-      setConsoleMessages(prev => [...prev, `Running test #${currentIndex + 1}...`]);
+      setConsoleMessages(prev => [...prev, `Running test #${currentTestIndex + 1}: ${Array.isArray(projectTests) ? projectTests[currentTestIndex]?.name || 'Unknown' : 'Unknown'}...`]);
 
       setTimeout(() => {
         if (isPaused) return;
@@ -275,23 +283,33 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
           ...prev,
           testStatuses: {
             ...prev.testStatuses,
-            [currentIndex]: success ? 'passed' : 'failed'
+            [currentTestIndex]: success ? 'passed' : 'failed'
           }
         }));
 
-        setConsoleMessages(prev => [...prev, `Test #${currentIndex + 1} ${success ? 'PASSED' : 'FAILED'}`]);
+        setConsoleMessages(prev => [...prev, `Test #${currentTestIndex + 1} ${success ? 'PASSED' : 'FAILED'}`]);
 
-        currentIndex++;
-        if (currentIndex >= testCount) {
+        currentPosition++;
+        if (currentPosition >= testsToRun.length) {
           clearInterval(interval);
           setLiveExecution(prev => ({ ...prev, isRunning: false }));
           setConsoleMessages(prev => [...prev, `Execution completed. Generating Newman report...`]);
           
-          // Simulate report generation after execution
-          setTimeout(() => {
+          // Generate actual Newman report after execution
+          setTimeout(async () => {
+            try {
+              const response = await fetch(`/api/user/projects/${projectId}/latest-execution`);
+              if (response.ok) {
+                const execution = await response.json();
+                if (execution && execution.htmlReport) {
+                  setHtmlReport(execution.htmlReport);
+                  setShowCachedResults(true);
+                }
+              }
+            } catch (error) {
+              console.error('Failed to fetch Newman report:', error);
+            }
             setIsExecuting(false);
-            setShowCachedResults(true);
-            setHtmlReport(`<html><body><h1>Newman Report Generated</h1><p>Selected ${testCount} tests executed successfully.</p></body></html>`);
           }, 2000);
         }
       }, 1500 + Math.random() * 1500); // 1.5-3s per test
@@ -360,8 +378,8 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                   <i className="fas fa-flask text-white text-xl"></i>
                 </div>
                 <div>
-                  <CardTitle className="text-2xl">{project?.name || 'Loading...'}</CardTitle>
-                  <p className="text-gray-600 text-sm">{project?.description || 'Test Project'}</p>
+                  <CardTitle className="text-2xl">{(project as any)?.name || 'Loading...'}</CardTitle>
+                  <p className="text-gray-600 text-sm">{(project as any)?.description || 'Test Project'}</p>
                 </div>
               </div>
               
@@ -404,7 +422,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                     </span>
                   </div>
                   <Badge variant="secondary" className="px-2 py-1">
-                    {selectedTests.size} of {projectTests?.length || 0} selected
+                    {selectedTests.size} of {Array.isArray(projectTests) ? projectTests.length : 0} selected
                   </Badge>
                 </div>
                 <p className="text-xs text-gray-600 mt-1">
@@ -443,7 +461,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                 </Button>
                 <Button onClick={handleRunTests} size="lg" className="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white px-12 py-3">
                   <i className="fas fa-play mr-3"></i>
-                  {selectedTests.size > 0 ? `Run ${selectedTests.size} Selected Test${selectedTests.size > 1 ? 's' : ''}` : `Run All ${projectTests?.length || 0} Tests`}
+                  {selectedTests.size > 0 ? `Run ${selectedTests.size} Selected Test${selectedTests.size > 1 ? 's' : ''}` : `Run All ${Array.isArray(projectTests) ? projectTests.length : 0} Tests`}
                 </Button>
               </div>
             </CardHeader>
@@ -604,7 +622,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
           </div>
           <div className="p-4 border-b border-gray-200 bg-gray-50">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold">📋 Test Collection ({projectTests?.length || 0})</h3>
+              <h3 className="text-lg font-semibold">📋 Test Collection ({Array.isArray(projectTests) ? projectTests.length : 0})</h3>
               <div className="flex items-center space-x-2">
                 <Button
                   onClick={() => setShowConsole(!showConsole)}
@@ -673,7 +691,7 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                   </span>
                 </div>
                 <Badge variant="secondary" className="px-2 py-1">
-                  {selectedTests.size} of {projectTests?.length || 0} selected
+                  {selectedTests.size} of {Array.isArray(projectTests) ? projectTests.length : 0} selected
                 </Badge>
               </div>
             </div>
