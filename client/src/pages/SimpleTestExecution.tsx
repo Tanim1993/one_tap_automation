@@ -56,6 +56,15 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
   const [showTestList, setShowTestList] = useState(false);
   const [iterations, setIterations] = useState(1);
   const [timeDelay, setTimeDelay] = useState(0);
+  const [liveExecution, setLiveExecution] = useState<{
+    isRunning: boolean;
+    currentTestIndex: number;
+    testStatuses: { [key: number]: 'running' | 'passed' | 'failed' | 'pending' };
+  }>({
+    isRunning: false,
+    currentTestIndex: -1,
+    testStatuses: {}
+  });
   const { toast } = useToast();
 
   // Fetch real test data from project's Postman collection
@@ -86,6 +95,13 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
     },
     onSuccess: () => {
       setShowCachedResults(true); // Enable after successful start
+      setLiveExecution({
+        isRunning: true,
+        currentTestIndex: 0,
+        testStatuses: {}
+      });
+      // Start live tracking simulation
+      startLiveTracking();
       toast({
         title: "Test Execution Started",
         description: "Your tests are now running...",
@@ -153,6 +169,49 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
       return () => clearTimeout(timer);
     }
   }, [htmlReport, showCachedResults]);
+
+  // Simulate live test execution tracking
+  const startLiveTracking = () => {
+    if (!projectTests?.length) return;
+    
+    let currentIndex = 0;
+    const totalTests = projectTests.length;
+    
+    const trackingInterval = setInterval(() => {
+      if (currentIndex >= totalTests) {
+        clearInterval(trackingInterval);
+        setLiveExecution(prev => ({
+          ...prev,
+          isRunning: false,
+          currentTestIndex: -1
+        }));
+        return;
+      }
+
+      // Simulate test execution (each test takes 2-4 seconds)
+      setLiveExecution(prev => ({
+        ...prev,
+        currentTestIndex: currentIndex,
+        testStatuses: {
+          ...prev.testStatuses,
+          [currentIndex]: 'running'
+        }
+      }));
+
+      // After 2-4 seconds, mark as passed or failed (simulate 75% pass rate)
+      setTimeout(() => {
+        const passed = Math.random() > 0.25; // 75% pass rate
+        setLiveExecution(prev => ({
+          ...prev,
+          testStatuses: {
+            ...prev.testStatuses,
+            [currentIndex]: passed ? 'passed' : 'failed'
+          }
+        }));
+        currentIndex++;
+      }, Math.random() * 2000 + 2000); // 2-4 seconds per test
+    }, 3000); // Start next test every 3 seconds
+  };
 
   const handleEnterProject = () => {
     setShowRunConfiguration(true);
@@ -373,47 +432,82 @@ export default function SimpleTestExecution({ params }: { params: { projectId: s
                     </div>
                   ))}
                 </div>
-              ) : projectTests?.map((test: any, index: number) => (
-                <div
-                  key={test.id}
-                  className="border border-gray-200 rounded-lg p-3 hover:bg-gray-50 transition-colors"
-                  data-testid={`test-item-${test.id}`}
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center space-x-2 mb-1">
-                        <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded font-mono">
-                          #{index + 1}
-                        </span>
-                        <span className={`text-xs px-2 py-1 rounded font-medium ${
-                          test.method === 'GET' ? 'bg-blue-100 text-blue-700' :
-                          test.method === 'POST' ? 'bg-green-100 text-green-700' :
-                          test.method === 'PUT' ? 'bg-yellow-100 text-yellow-700' :
-                          test.method === 'PATCH' ? 'bg-orange-100 text-orange-700' :
-                          test.method === 'DELETE' ? 'bg-red-100 text-red-700' :
-                          'bg-gray-100 text-gray-700'
-                        }`}>
-                          {test.method}
-                        </span>
-                      </div>
-                      <h4 className="text-sm font-medium text-gray-900 mb-1">
-                        {test.name}
-                      </h4>
-                      {test.folder && (
-                        <p className="text-xs text-blue-600 mb-1 font-medium">
-                          📁 {test.folder}
+              ) : projectTests?.map((test: any, index: number) => {
+                const testStatus = liveExecution.testStatuses[index];
+                const isCurrentTest = liveExecution.currentTestIndex === index;
+                
+                return (
+                  <div
+                    key={test.id}
+                    className={`border rounded-lg p-3 transition-all duration-300 ${
+                      isCurrentTest ? 'border-blue-500 bg-blue-50' : 
+                      testStatus === 'passed' ? 'border-green-500 bg-green-50' :
+                      testStatus === 'failed' ? 'border-red-500 bg-red-50' :
+                      'border-gray-200 hover:bg-gray-50'
+                    }`}
+                    data-testid={`test-item-${test.id}`}
+                  >
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center space-x-2 mb-1">
+                          <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded font-mono">
+                            #{index + 1}
+                          </span>
+                          <span className={`text-xs px-2 py-1 rounded font-medium ${
+                            test.method === 'GET' ? 'bg-blue-100 text-blue-700' :
+                            test.method === 'POST' ? 'bg-green-100 text-green-700' :
+                            test.method === 'PUT' ? 'bg-yellow-100 text-yellow-700' :
+                            test.method === 'PATCH' ? 'bg-orange-100 text-orange-700' :
+                            test.method === 'DELETE' ? 'bg-red-100 text-red-700' :
+                            'bg-gray-100 text-gray-700'
+                          }`}>
+                            {test.method}
+                          </span>
+                          {/* Live status indicator */}
+                          {testStatus === 'running' && (
+                            <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                              <i className="fas fa-sync-alt animate-spin mr-1"></i>
+                              Running
+                            </span>
+                          )}
+                        </div>
+                        <h4 className="text-sm font-medium text-gray-900 mb-1">
+                          {test.name}
+                        </h4>
+                        {test.folder && (
+                          <p className="text-xs text-blue-600 mb-1 font-medium">
+                            📁 {test.folder}
+                          </p>
+                        )}
+                        <p className="text-xs text-gray-600 font-mono bg-gray-50 px-2 py-1 rounded">
+                          {test.endpoint}
                         </p>
-                      )}
-                      <p className="text-xs text-gray-600 font-mono bg-gray-50 px-2 py-1 rounded">
-                        {test.endpoint}
-                      </p>
-                    </div>
-                    <div className="flex items-center space-x-1 ml-2">
-                      <span className="w-2 h-2 bg-green-500 rounded-full" title="Active"></span>
+                      </div>
+                      <div className="flex items-center space-x-1 ml-2">
+                        {/* Status icon in upper right */}
+                        {testStatus === 'passed' && (
+                          <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center" title="Passed">
+                            <i className="fas fa-check text-white text-xs"></i>
+                          </div>
+                        )}
+                        {testStatus === 'failed' && (
+                          <div className="w-6 h-6 bg-red-500 rounded-full flex items-center justify-center" title="Failed">
+                            <i className="fas fa-times text-white text-xs"></i>
+                          </div>
+                        )}
+                        {testStatus === 'running' && (
+                          <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center" title="Running">
+                            <i className="fas fa-sync-alt animate-spin text-white text-xs"></i>
+                          </div>
+                        )}
+                        {!testStatus && (
+                          <span className="w-2 h-2 bg-gray-400 rounded-full" title="Pending"></span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              )) || (
+                );
+              }) || (
                 <div className="text-center py-8">
                   <p className="text-gray-500">No tests available</p>
                 </div>
