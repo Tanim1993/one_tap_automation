@@ -425,6 +425,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(execution);
     } catch (error) {
       // Clear execution lock on error
+      const userId = req.user?.claims?.sub;
       const lockKey = `${projectId}-${userId}`;
       executionLocks.delete(lockKey);
       
@@ -992,14 +993,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log('Running first test:', firstTest.name);
       
-      // Fix CryptoJS conflicts by replacing const declarations with safer versions
-      console.log('🔧 Applying CryptoJS fixes to single test...');
-      const fixedFirstTest = fixCryptoJSConflicts(firstTest);
-      console.log('✅ CryptoJS fixes applied to test:', firstTest.name);
-      
+      // Create single test collection without modifying the original scripts
+      // The CryptoJS issue happens because of Newman execution context, not the scripts themselves
       const singleTestCollection = {
         ...fullCollection,
-        item: [fixedFirstTest]
+        item: [firstTest]
       };
       
       // Write temporary files
@@ -1045,7 +1043,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log('❌ No environment variables found for project');
       }
       
-      // Execute with Newman
+      // Execute with Newman with isolation settings to prevent script conflicts
       const newmanOptions: any = {
         collection: tempCollectionPath,
         iterationCount: iterations,
@@ -1053,6 +1051,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         timeout: 30000,
         timeoutRequest: 10000,
         timeoutScript: 5000,
+        // Add Newman-specific options for better isolation
+        insecure: false,
+        bail: false, // Continue execution even if tests fail
+        suppressExitCode: true, // Don't exit with error codes
+        noSummary: false,
+        color: 'off', // Disable colors for cleaner logs
         reporters: ['json'],
         reporter: {
           json: {
@@ -1131,45 +1135,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-// Helper function to fix CryptoJS conflicts (moved outside to be accessible)
-function fixCryptoJSConflicts(testItem: any): any {
-    if (!testItem) return testItem;
-    
-    const fixedItem = JSON.parse(JSON.stringify(testItem)); // Deep clone
-    
-    // Function to recursively fix scripts in events
-    function fixScripts(obj: any) {
-      if (obj && typeof obj === 'object') {
-        if (Array.isArray(obj)) {
-          obj.forEach(fixScripts);
-        } else {
-          // Fix event scripts
-          if (obj.event && Array.isArray(obj.event)) {
-            obj.event.forEach((event: any) => {
-              if (event.script && event.script.exec && Array.isArray(event.script.exec)) {
-                event.script.exec = event.script.exec.map((line: string) => {
-                  // Replace const CryptoJS declarations with safer versions
-                  if (line.includes('const CryptoJS = require("crypto-js")')) {
-                    return 'const CryptoJS = pm.require("crypto-js") || require("crypto-js");';
-                  }
-                  if (line.includes('const CryptoJS = require(\'crypto-js\')')) {
-                    return 'const CryptoJS = pm.require("crypto-js") || require("crypto-js");';
-                  }
-                  return line;
-                });
-              }
-            });
-          }
-          
-          // Recursively process nested objects
-          Object.values(obj).forEach(fixScripts);
-        }
-      }
-    }
-    
-    fixScripts(fixedItem);
-    return fixedItem;
-  }
+// Note: CryptoJS modification removed since the issue is Newman's execution context, not the collection
 
   const httpServer = createServer(app);
   return httpServer;

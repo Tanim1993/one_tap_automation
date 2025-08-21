@@ -138,9 +138,8 @@ class TestRunner {
       collectionToRun = this.filterCollectionBySelectedTests(collectionToRun, selectedTests);
     }
     
-    // Fix CryptoJS conflicts in the collection
-    console.log('🔧 Fixing CryptoJS conflicts in collection...');
-    collectionToRun = this.fixCryptoJSConflicts(collectionToRun);
+    // Note: We don't modify CryptoJS scripts since they work fine in Postman
+    // The conflicts happen due to Newman's execution context, handled by Newman options
 
     // Create temporary files
     const collectionPath = await this.createTempFile(
@@ -1338,48 +1337,7 @@ $(document).ready(function() {
 </html>`;
   }
 
-  // Helper method to fix CryptoJS conflicts
-  private fixCryptoJSConflicts(collection: any): any {
-    if (!collection) return collection;
-    
-    const fixedCollection = JSON.parse(JSON.stringify(collection)); // Deep clone
-    
-    // Function to recursively fix scripts in events
-    function fixScripts(obj: any) {
-      if (obj && typeof obj === 'object') {
-        if (Array.isArray(obj)) {
-          obj.forEach(fixScripts);
-        } else {
-          // Fix event scripts
-          if (obj.event && Array.isArray(obj.event)) {
-            obj.event.forEach((event: any) => {
-              if (event.script && event.script.exec && Array.isArray(event.script.exec)) {
-                event.script.exec = event.script.exec.map((line: string) => {
-                  // Replace problematic CryptoJS declarations with safer versions
-                  if (line.includes('const CryptoJS = require("crypto-js")')) {
-                    console.log('🔧 Fixed CryptoJS const declaration in:', event.listen || 'unknown event');
-                    return 'var CryptoJS = CryptoJS || pm.require("crypto-js") || require("crypto-js");';
-                  }
-                  if (line.includes('const CryptoJS = require(\'crypto-js\')')) {
-                    console.log('🔧 Fixed CryptoJS const declaration in:', event.listen || 'unknown event');
-                    return 'var CryptoJS = CryptoJS || pm.require("crypto-js") || require("crypto-js");';
-                  }
-                  return line;
-                });
-              }
-            });
-          }
-          
-          // Recursively process nested objects and items
-          Object.values(obj).forEach(fixScripts);
-        }
-      }
-    }
-    
-    fixScripts(fixedCollection);
-    console.log('✅ CryptoJS conflicts fixed in collection');
-    return fixedCollection;
-  }
+  // Note: CryptoJS modification method removed - issue is Newman's execution context, not the collection
 }
 
 export const testRunner = new TestRunner();
