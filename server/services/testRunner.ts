@@ -138,8 +138,10 @@ class TestRunner {
       collectionToRun = this.filterCollectionBySelectedTests(collectionToRun, selectedTests);
     }
     
-    // Note: We don't modify CryptoJS scripts since they work fine in Postman
-    // The conflicts happen due to Newman's execution context, handled by Newman options
+    // Fix CryptoJS conflicts in the collection for Newman execution
+    console.log('🔧 Fixing CryptoJS conflicts for Newman execution...');
+    collectionToRun = this.fixCryptoJSConflicts(collectionToRun);
+    console.log('✅ CryptoJS conflicts resolved');
 
     // Create temporary files
     const collectionPath = await this.createTempFile(
@@ -1337,7 +1339,65 @@ $(document).ready(function() {
 </html>`;
   }
 
-  // Note: CryptoJS modification method removed - issue is Newman's execution context, not the collection
+  // Fix CryptoJS conflicts for Newman execution context
+  private fixCryptoJSConflicts(collection: any): any {
+    if (!collection) return collection;
+    
+    const fixedCollection = JSON.parse(JSON.stringify(collection)); // Deep clone
+    let fixCount = 0;
+    
+    // Function to recursively fix CryptoJS declarations
+    function fixCryptoJSInItem(item: any) {
+      if (!item) return;
+      
+      // Fix event scripts
+      if (item.event && Array.isArray(item.event)) {
+        item.event.forEach((event: any) => {
+          if (event.script && event.script.exec && Array.isArray(event.script.exec)) {
+            event.script.exec = event.script.exec.map((line: string) => {
+              if (line.includes('const CryptoJS = require("crypto-js")') || 
+                  line.includes("const CryptoJS = require('crypto-js')")) {
+                fixCount++;
+                console.log(`🔧 Fixed CryptoJS declaration ${fixCount} in ${event.listen} script`);
+                return 'var CryptoJS = CryptoJS || require("crypto-js");';
+              }
+              return line;
+            });
+          }
+        });
+      }
+      
+      // Fix request events
+      if (item.request && item.request.event && Array.isArray(item.request.event)) {
+        item.request.event.forEach((event: any) => {
+          if (event.script && event.script.exec && Array.isArray(event.script.exec)) {
+            event.script.exec = event.script.exec.map((line: string) => {
+              if (line.includes('const CryptoJS = require("crypto-js")') || 
+                  line.includes("const CryptoJS = require('crypto-js')")) {
+                fixCount++;
+                console.log(`🔧 Fixed CryptoJS declaration ${fixCount} in request ${event.listen} script`);
+                return 'var CryptoJS = CryptoJS || require("crypto-js");';
+              }
+              return line;
+            });
+          }
+        });
+      }
+      
+      // Recursively fix nested folders and items
+      if (item.item && Array.isArray(item.item)) {
+        item.item.forEach(fixCryptoJSInItem);
+      }
+    }
+    
+    // Fix the root collection
+    if (fixedCollection.item && Array.isArray(fixedCollection.item)) {
+      fixedCollection.item.forEach(fixCryptoJSInItem);
+    }
+    
+    console.log(`✅ Fixed ${fixCount} CryptoJS declarations in collection`);
+    return fixedCollection;
+  }
 }
 
 export const testRunner = new TestRunner();

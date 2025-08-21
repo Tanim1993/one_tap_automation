@@ -425,6 +425,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(execution);
     } catch (error) {
       // Clear execution lock on error
+      const { projectId } = req.params;
       const userId = req.user?.claims?.sub;
       const lockKey = `${projectId}-${userId}`;
       executionLocks.delete(lockKey);
@@ -993,11 +994,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log('Running first test:', firstTest.name);
       
-      // Create single test collection without modifying the original scripts
-      // The CryptoJS issue happens because of Newman execution context, not the scripts themselves
+      // Create single test collection with CryptoJS conflict resolution
+      // Newman shares execution context between tests, causing CryptoJS conflicts
+      console.log('🔧 Fixing CryptoJS conflicts for Newman execution...');
+      
+      const fixedTest = JSON.parse(JSON.stringify(firstTest)); // Deep clone
+      
+      // Fix CryptoJS declarations in all event scripts
+      const fixCryptoJSInEvents = (item: any) => {
+        if (item.event && Array.isArray(item.event)) {
+          item.event.forEach((event: any) => {
+            if (event.script && event.script.exec && Array.isArray(event.script.exec)) {
+              event.script.exec = event.script.exec.map((line: string) => {
+                if (line.includes('const CryptoJS = require("crypto-js")') || 
+                    line.includes("const CryptoJS = require('crypto-js')")) {
+                  console.log('🔧 Fixed CryptoJS declaration in', event.listen, 'script');
+                  return 'var CryptoJS = CryptoJS || require("crypto-js");';
+                }
+                return line;
+              });
+            }
+          });
+        }
+        
+        // Fix nested requests
+        if (item.item && Array.isArray(item.item)) {
+          item.item.forEach(fixCryptoJSInEvents);
+        }
+        
+        // Fix request events
+        if (item.request && item.request.event && Array.isArray(item.request.event)) {
+          item.request.event.forEach((event: any) => {
+            if (event.script && event.script.exec && Array.isArray(event.script.exec)) {
+              event.script.exec = event.script.exec.map((line: string) => {
+                if (line.includes('const CryptoJS = require("crypto-js")') || 
+                    line.includes("const CryptoJS = require('crypto-js')")) {
+                  console.log('🔧 Fixed CryptoJS declaration in request', event.listen, 'script');
+                  return 'var CryptoJS = CryptoJS || require("crypto-js");';
+                }
+                return line;
+              });
+            }
+          });
+        }
+      };
+      
+      fixCryptoJSInEvents(fixedTest);
+      console.log('✅ CryptoJS conflicts fixed for single test execution');
+      
       const singleTestCollection = {
         ...fullCollection,
-        item: [firstTest]
+        item: [fixedTest]
       };
       
       // Write temporary files
